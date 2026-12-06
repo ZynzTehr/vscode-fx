@@ -10,35 +10,68 @@
         translate 180ms cubic-bezier(.2, .8, .2, 1) !important;
 }
 
-/* Editor tab hover — accent top border via pseudo-element (avoids overflow clip) */
+/* Keep the highlight inside the tab: the 2px hover lift would clip a line at
+   top: 0 against Monaco's scrollable tab strip. */
 .fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab {
     position: relative !important;
+    isolation: isolate;
 }
 .fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--fx-accent);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform var(--fx-speed, 140ms) ease;
+    pointer-events: none;
+    z-index: 20;
+}
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab:is(:hover, .active)::after {
+    transform: scaleX(1);
+}
+/* Borderless inset glow on a separate layer so Monaco cannot replace it. */
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab::before {
     content: "";
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    height: 2px;
-    background: var(--fx-accent);
+    bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+    border-radius: inherit;
     opacity: 0;
     transition: opacity var(--fx-speed, 140ms) ease;
-    pointer-events: none;
-    z-index: 10;
+    box-shadow: inset 0 8px 16px -12px var(--fx-accent),
+        inset 0 -14px 18px -16px var(--fx-accent);
 }
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab:hover::after {
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab:hover::before {
     opacity: 1;
 }
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab.active::after {
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab.active::before {
     opacity: 1;
 }
-/* Subtle inner glow on tab hover */
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab:hover {
-    box-shadow: inset 0 -12px 18px -16px var(--fx-accent) !important;
+/* Flex items stay above the glow without changing Monaco's positioning. */
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab > .tab-label {
+    z-index: 2;
 }
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab.active {
-    box-shadow: inset 0 8px 16px -12px var(--fx-accent) !important;
+/* Fix close button area — remove all backgrounds that create the black square */
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab .tab-actions,
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab .tab-close,
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab .tab-actions .action-label,
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab .tab-actions .monaco-action-bar,
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab .tab-actions .actions-container {
+    background: transparent !important;
+    background-color: transparent !important;
+}
+/* Restore subtle hover on just the X icon itself */
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab .tab-actions .action-label:hover {
+    background: color-mix(in srgb, var(--fx-accent) 18%, transparent) !important;
+    border-radius: 4px;
 }
 
 /* Explorer, search, source control, extensions lists */
@@ -62,6 +95,155 @@
 }
 .fx-ui-polish .monaco-workbench .part.activitybar .action-item.checked > .action-label {
     filter: drop-shadow(0 0 5px var(--fx-glow));
+}
+
+/* Keep decorative surfaces out of high-contrast/forced-color themes. */
+@media (forced-colors: none) {
+    /* Activity icons: soft inner light, without a glass fill or perimeter. */
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .part.activitybar .composite-bar .action-item {
+        isolation: isolate;
+        border-radius: 8px;
+        transition: background-color var(--fx-speed, 140ms) ease,
+            box-shadow var(--fx-speed, 140ms) ease;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .part.activitybar .composite-bar .action-item > .action-label {
+        z-index: 2;
+    }
+    /* The bottom border belongs to the entire activity tab, not the smaller
+       modern icon indicator. Keep it separate from icon masks/drag markers. */
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .part.activitybar .composite-bar .action-item > .active-item-indicator {
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        background-color: transparent !important;
+        z-index: 3 !important;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .part.activitybar .composite-bar .action-item > .active-item-indicator::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 13px;
+        box-sizing: border-box;
+        border: 2px solid var(--fx-accent);
+        border-top: 0;
+        border-radius: 0 0 8px 8px;
+        filter: drop-shadow(0 0 3px var(--fx-accent))
+            drop-shadow(0 0 7px var(--fx-glow));
+        /* Reveal from the center without squashing the rounded corners. */
+        clip-path: inset(-10px 50% -10px 50%);
+        opacity: 0;
+        transition: clip-path var(--fx-speed, 140ms) ease,
+            opacity var(--fx-speed, 140ms) ease;
+        pointer-events: none;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .part.activitybar .composite-bar .action-item.checked > .active-item-indicator::after {
+        clip-path: inset(-10px);
+        opacity: 1;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .part.activitybar .composite-bar .action-item:hover > .active-item-indicator,
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .part.activitybar .composite-bar .action-item:hover > .action-label:not(.uri-icon) {
+        background-color: transparent !important;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .part.activitybar .composite-bar .action-item:hover > .action-label {
+        box-shadow: none !important;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .part.activitybar .composite-bar .action-item:not(.disabled):hover {
+        box-shadow: inset 0 0 18px color-mix(in srgb, var(--fx-accent) 26%, transparent),
+            inset 0 -10px 16px -12px var(--fx-accent);
+    }
+
+    /* Extension search/installed results: replace Monaco's opaque blue fill.
+       A negative layer inside an isolated card leaves buttons and text crisp. */
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .extensions-list .monaco-list-row:is(:hover, .focused, .selected) {
+        background: transparent !important;
+        color: var(--vscode-foreground) !important;
+        box-shadow: none;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .extensions-list .extension-list-item {
+        position: relative;
+        isolation: isolate;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .extensions-list .extension-list-item::before {
+        content: "";
+        position: absolute;
+        inset: 3px 5px;
+        border-radius: 9px;
+        pointer-events: none;
+        z-index: -1;
+        opacity: 0;
+        background: linear-gradient(120deg,
+            color-mix(in srgb, white 12%, transparent),
+            color-mix(in srgb, var(--fx-accent) 6%, transparent) 45%,
+            color-mix(in srgb, var(--fx-accent) 13%, transparent)),
+            color-mix(in srgb, var(--vscode-sideBar-background, var(--vscode-editor-background)) 45%, transparent);
+        box-shadow: inset 0 0 18px color-mix(in srgb, white 5%, transparent);
+        backdrop-filter: blur(12px) saturate(125%);
+        -webkit-backdrop-filter: blur(12px) saturate(125%);
+        transition: opacity var(--fx-speed, 140ms) ease,
+            box-shadow var(--fx-speed, 140ms) ease;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .extensions-list .monaco-list-row:is(:hover, .focused, .selected) .extension-list-item::before {
+        opacity: 1;
+    }
+    /* Restore the left accent; a full glowing rim appears only on hover. */
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .extensions-list .monaco-list-row:is(:hover, .focused) {
+        box-shadow: inset 2px 0 var(--fx-accent),
+            inset 8px 0 10px -8px var(--fx-accent);
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .extensions-list .monaco-list-row:hover .extension-list-item::before {
+        box-shadow: inset 0 0 0 1px var(--fx-accent),
+            inset 0 0 18px var(--fx-glow),
+            0 0 10px var(--fx-glow);
+    }
+
+    /* Frost search fields and the title-bar search surface while engaged.
+       backdrop-filter affects the background, not text/icons inside the field. */
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-inputbox:is(:hover, :focus-within),
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .command-center .command-center-center:is(:hover, :focus-within) {
+        background: linear-gradient(120deg,
+            color-mix(in srgb, var(--fx-accent) 10%, transparent), transparent 65%),
+            color-mix(in srgb, var(--vscode-input-background, var(--vscode-editor-background)) 72%, transparent) !important;
+        backdrop-filter: blur(14px) saturate(120%);
+        -webkit-backdrop-filter: blur(14px) saturate(120%);
+        box-shadow: inset 0 0 14px var(--fx-glow), 0 4px 16px var(--vscode-widget-shadow, #0003);
+    }
+
+    /* Command Palette and Quick Open share the same quick-input surface. */
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .quick-input-widget:is(:hover, :focus-within) {
+        background: linear-gradient(135deg,
+            color-mix(in srgb, var(--fx-accent) 8%, transparent), transparent 55%),
+            color-mix(in srgb, var(--vscode-quickInput-background, var(--vscode-editorWidget-background)) 82%, transparent) !important;
+        backdrop-filter: blur(18px) saturate(120%);
+        -webkit-backdrop-filter: blur(18px) saturate(120%);
+        box-shadow: 0 18px 48px var(--vscode-widget-shadow, #0007),
+            0 0 24px var(--fx-glow),
+            inset 0 1px color-mix(in srgb, white 10%, transparent) !important;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .quick-input-widget .quick-input-list .monaco-list {
+        background: transparent !important;
+    }
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .quick-input-widget .quick-input-list .monaco-list-row:is(:hover, .focused) {
+        background: color-mix(in srgb, var(--fx-accent) 14%, transparent) !important;
+        color: var(--vscode-quickInput-foreground, var(--vscode-foreground)) !important;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Explorer keeps its layout and sharp labels; only row backgrounds frost. */
+    .fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .explorer-folders-view .monaco-list-row:is(:hover, .focused, .selected) {
+        background: linear-gradient(100deg,
+            color-mix(in srgb, var(--fx-accent) 14%, transparent), transparent 80%),
+            color-mix(in srgb, var(--vscode-sideBar-background, var(--vscode-editor-background)) 65%, transparent) !important;
+        color: var(--vscode-foreground) !important;
+        border-radius: 5px;
+        backdrop-filter: blur(10px) saturate(115%);
+        -webkit-backdrop-filter: blur(10px) saturate(115%);
+        box-shadow: inset 2px 0 var(--fx-accent), inset 0 0 14px var(--fx-glow);
+    }
 }
 
 /* Focus outlines */
@@ -99,13 +281,11 @@
 /* Sash divider glow */
 .fx-ui-polish .monaco-workbench .monaco-sash.hover { box-shadow: 0 0 6px var(--fx-glow); }
 
-/* Tab lift on hover */
-.fx-tab-lift .monaco-workbench .part.editor .tabs-container .tab:hover {
-    translate: 0 -2px;
-}
-
 /* Button lift/press */
 @media (prefers-reduced-motion: no-preference) {
+    .fx-tab-lift .monaco-workbench .part.editor .tabs-container .tab:hover {
+        translate: 0 -2px;
+    }
     .fx-ui-polish .monaco-workbench .monaco-button:not(.disabled):not([aria-disabled="true"]):hover {
         translate: 0 -1px;
     }

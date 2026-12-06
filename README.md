@@ -1,268 +1,210 @@
+# VS Code FX
+
 <p align="center">
-  <img src="static/header.png" alt="VS Code FX" width="800" />
+  <img
+    src="static/header.png"
+    alt="VS Code FX — animations for Visual Studio Code"
+    width="900"
+  />
 </p>
 
 <p align="center">
-  <strong>Premium animations, neon glows, ripple effects, and smooth motion for VS Code.</strong><br />
-  Theme-aware · Fully customizable · Zero configuration needed
+  <strong>A little motion. A workspace that feels like yours.</strong>
+</p>
+
+<p align="center">
+  Glowing highlights, fluid tabs, responsive Explorer navigation,
+  and subtle terminal activity.<br />
+  Keep your favorite theme. Make the way you work feel more alive.
 </p>
 
 <p align="center">
   <a href="https://marketplace.visualstudio.com/items?itemName=VSCodeFX.vscode-fx">
-    <img src="https://img.shields.io/visual-studio-marketplace/v/VSCodeFX.vscode-fx?style=for-the-badge&color=00d4ff&label=Marketplace" alt="Version" />
+    <img
+      src="https://img.shields.io/badge/Marketplace-Install_VS_Code_FX-8b5cf6?style=for-the-badge"
+      alt="Install VS Code FX from the Visual Studio Marketplace"
+    />
   </a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=VSCodeFX.vscode-fx">
-    <img src="https://img.shields.io/visual-studio-marketplace/i/VSCodeFX.vscode-fx?style=for-the-badge&color=7b2ff7&label=Installs" alt="Installs" />
+  <a href="https://github.com/ZynzTehr/vscode-fx">
+    <img
+      src="https://img.shields.io/badge/GitHub-Star_the_project-06b6d4?style=for-the-badge"
+      alt="Star the project on GitHub"
+    />
   </a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=VSCodeFX.vscode-fx&ssr=false#review-details">
-    <img src="https://img.shields.io/visual-studio-marketplace/r/VSCodeFX.vscode-fx?style=for-the-badge&color=ff6b6b&label=Rating" alt="Rating" />
-  </a>
-  <a href="https://github.com/sponsors/ZynzTehr">
-    <img src="https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor" />
-  </a>
-  <a href="https://github.com/ZynzTehr/vscode-fx/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/ZynzTehr/vscode-fx?style=for-the-badge&color=00d4ff" alt="License" />
+  <a href="LICENSE">
+    <img
+      src="https://img.shields.io/badge/License-Proprietary-a78bfa?style=for-the-badge"
+      alt="Proprietary license — all rights reserved"
+    />
   </a>
 </p>
-
----
 
 <p align="center">
-  <img src="static/hero.jpg" alt="VS Code FX in action" width="900" />
+  <strong>Free to install · Theme-aware accents · Individual effect controls</strong>
 </p>
-
----
-
-## What You Get
-
-> **10 hand-crafted animation systems** that transform your editor from flat to cinematic, all running on pure CSS with zero performance overhead.
-
-<table>
-<tr>
-<td width="50%">
-
-### Neon Glow
-Active line glow + syntax token text-shadow with adjustable intensity
-
-### Ripple Effects
-Material Design ripple on clicks across tabs, buttons, and menus
-
-### Smooth Cursor
-Smooth / trail / fade cursor movement
-
-### Tab Animations
-Slide, fade, or scale tabs on open/close
-
-### Focus Dimming
-Dim unfocused panes: Window, Column, or Full Window
-
-</td>
-<td width="50%">
-
-### UI Polish
-Hover lifts, input glow, accent highlights, scrollbar styling
-
-### Scrolling
-Slide or fade content into view as you scroll
-
-### Command Palette
-Fade, scale, or slideDown entrance animation
-
-### Active Indent
-Highlight active line with indent, scale, or fade
-
-### Terminal FX
-Glow borders, focus dimming, and ripples in the terminal
-
-</td>
-</tr>
-</table>
-
-All effects respect `prefers-reduced-motion` and high-contrast themes.
-
----
-
-## Showcase
-
-<table>
-<tr>
-<td width="50%" align="center">
-<img src="static/feature-glow.jpg" alt="Neon Glow Effects" width="450" /><br />
-<strong>Neon Glow</strong>: Active line and syntax token glow
-</td>
-<td width="50%" align="center">
-<img src="static/feature-ui.jpg" alt="UI Polish Effects" width="450" /><br />
-<strong>UI Polish</strong>: Tab lift, input glow, accent highlights
-</td>
-</tr>
-</table>
-
-<!-- 
-📹 RECORDING GUIDE — Replace the static images above with animated GIFs for maximum impact!
-
-To create compelling demo GIFs:
-1. Use a tool like LICEcap, Kap (macOS), or ShareX (Windows) to record your screen
-2. Show a 5-10 second clip of each effect in action
-3. Keep dimensions around 800x500px and file size under 5MB per GIF
-4. Save as: static/demo-glow.gif, static/demo-ripple.gif, static/demo-cursor.gif, etc.
-
-Then replace the <img> tags above with your GIF paths. Animated demos dramatically
-increase install conversion rates on the marketplace.
--->
-
----
-
-## Quick Start
-
-```
-1.  Install VS Code FX from the Extensions Marketplace
-2.  Pick a CSS injection helper when prompted (recommended: Custom CSS and JS Loader)
-3.  Reload VS Code
-4.  Done: effects are active immediately
-```
-
-> **That's it.** Everything is enabled by default. Tweak individual effects anytime in Settings > VS Code FX.
-
-### Required Helper Extension
-
-VS Code FX needs a CSS injection helper to apply effects. Choose one:
-
-| Helper | Extension ID | Notes |
-|--------|-------------|-------|
-| **Custom CSS and JS Loader** *(recommended)* | `be5invis.vscode-custom-css` | Stable, widely used |
-| **Apc Customize UI++** | `drcika.apc-extension` | More features, occasionally breaks |
-
-VS Code FX auto-detects which one you have installed. If neither is found, it prompts you on first launch.
-
----
-
-## Settings at a Glance
-
-All settings live under **Settings > Extensions > VS Code FX**. Here's the highlights:
-
-### Master Controls
-
-| Setting | Default | What it does |
-|---------|---------|-------------|
-| `vscodeFX.enabled` | `true` | Master kill switch |
-| `vscodeFX.autoInstall` | `true` | Auto-apply when settings change |
-| `vscodeFX.animationSpeed` | `normal` | Global speed: `slow` / `normal` / `fast` |
-
-### Per-Effect Toggles
-
-Every effect has its own `.enabled` toggle and `.style` selector:
-
-```
-vscodeFX.glow.enabled          → true/false
-vscodeFX.glow.intensity        → subtle / normal / intense
-vscodeFX.ripples.enabled       → true/false
-vscodeFX.cursor.style           → smooth / trail / fade
-vscodeFX.tabs.style             → slide / fade / scale
-vscodeFX.commandPalette.style   → fade / scale / slideDown
-vscodeFX.focusDimming.mode      → Window / Column / Full Window
-vscodeFX.activeIndent.style     → indent / scale / fade
-```
-
-### Fine-Tuning
-
-Custom durations for every animation (50 to 1000ms):
-
-```
-vscodeFX.durations.cursor          → 200ms
-vscodeFX.durations.scrolling       → 200ms
-vscodeFX.durations.tabs            → 300ms
-vscodeFX.durations.commandPalette  → 300ms
-vscodeFX.durations.focusDimming    → 200ms
-vscodeFX.durations.uiPolish        → 140ms
-```
-
-Custom colors override theme detection:
-
-```
-vscodeFX.glow.color             → hex color or empty (auto)
-vscodeFX.ripples.color          → hex color or empty (auto)
-vscodeFX.uiPolish.accentColor   → hex color or empty (auto)
-```
-
-Advanced users can inject raw CSS:
-
-```
-vscodeFX.customCSS              → multiline CSS string
-```
-
----
-
-## Commands
-
-| Command | What it does |
-|---------|-------------|
-| **VS Code FX: Enable All Effects** | Turn everything on |
-| **VS Code FX: Disable All Effects** | Turn everything off |
-| **VS Code FX: Install / Reload Effects** | Re-generate and inject CSS/JS |
-| **VS Code FX: Change Install Method** | Switch between CSS injection helpers |
-
----
-
-## How It Works
-
-```
-Settings change → CSS/JS regenerated → Helper extension injects into VS Code → Reload
-```
-
-VS Code FX generates custom CSS and JavaScript from your settings, then pipes them into VS Code's UI via the helper extension. All animations use CSS custom properties and class toggles: lightweight with no JavaScript runtime overhead in the editor.
-
----
-
-## Accessibility
-
-- All animations respect `prefers-reduced-motion: reduce`
-- High contrast themes disable glow and decorative effects
-- Focus indicators remain visible at all times
-- No seizure-inducing patterns or rapid flashing
-
----
-
-## Support the Project
-
-VS Code FX is an independent, open-source project dedicated to providing developers with a cinematic, highly responsive visual experience inside VS Code. Every animation engine, token glow, and theme-adaptive style is engineered from scratch with zero telemetry, zero bloat, and zero runtime performance penalty.
-
-If VS Code FX enhances your workspace, sharpens your focus, or elevates your daily setup, consider supporting ongoing development.
 
 <p align="center">
-  <a href="https://github.com/sponsors/ZynzTehr">
-    <img src="https://img.shields.io/badge/Sponsor_on_GitHub-EA4AAA?style=for-the-badge&logo=github-sponsors&logoColor=white" height="38" alt="Sponsor on GitHub" />
-  </a>
+  <img
+    src="static/demos/workspace.png"
+    alt="VS Code FX glow and Explorer in the fictional Motion Lab workspace"
+    width="1000"
+  />
 </p>
 
-### How your sponsorship helps
-- **New Visual Systems:** Direct funding for upcoming effects, including particle bursts on keypress, dedicated synthwave/cyberpunk presets, and minimap heat-glow visualization.
-- **Continuous Compatibility:** Ensuring zero-latency rendering and rock-solid compatibility across every monthly VS Code release and third-party theme.
-- **True Independence:** Keeping the extension completely free, open-source, and community-driven without paywalls or corporate sponsors.
+## See it move
 
-Whether through a one-time tip or ongoing monthly support, every contribution directly powers active development.
+**A glow that follows your flow.** Hover and switch tabs, then navigate folders
+with responsive highlights and motion.
+
+![Real recording of tab hover, tab switching, and Explorer folder interactions
+in Motion Lab](static/demos/explorer-tabs.gif)
+
+**Keep the terminal readable.** Small activity cues accompany output while the
+text stays still.
+
+![Real terminal recording with synthetic Motion Lab preview messages and
+terminal activity accents](static/demos/terminal-output.gif)
+
+[Watch or download the 15-second showcase](static/demos/motion-lab.mp4) · [View
+the full terminal screenshot](static/demos/terminal.png)
+
+Captured in VS Code desktop using fictional files and labelled synthetic output;
+no installation or server is running. The look combines VS Code FX with the
+separate Night Hacker theme, custom accent colors, Catppuccin Icons, and Fluent
+Icons. Your theme and effect settings change the result. [Recreate the
+demo](demo/RECORDING.md).
+
+## Make everyday interactions feel better
+
+| Where you work | What VS Code FX adds |
+| --- | --- |
+| **Editor** | Active-line and syntax glow, cursor styles, click ripples, and optional typing particles. |
+| **Tabs and splits** | Hover lift, animated accent lines, and opening/closing motion for editor groups. |
+| **Explorer** | Folder expansion and collapse motion, row transitions, and a glow that follows keyboard focus. |
+| **Terminal** | Session crossfades, split transitions, title fades, focus sweeps, and small typing/paste/new-line cues. |
+| **Busy terminal output** | A restrained activity light, so installation logs and server output stay stationary and readable. |
+| **Navigation** | Breadcrumb transitions, a pulse on the selected Find match, and command-palette entrance styles. |
+
+Terminal command completion can glow in a status color when shell integration
+provides an exit code. Terminal activity pauses during text selection,
+scrollback, and alternate-screen apps. Reduced-motion and high-contrast handling
+keep decorative effects optional.
+
+## Get started
+
+1. [Install VS Code
+   FX](https://marketplace.visualstudio.com/items?itemName=VSCodeFX.vscode-fx)
+   in **VS Code desktop**.
+2. Choose **Custom CSS and JS Loader** when prompted, or use your existing
+   compatible helper.
+3. Run **VS Code FX: Install / Reload Effects** from the Command Palette.
+4. Reload when prompted, then choose your accent, glow intensity, and motion
+   speed in **Settings → VS Code FX**.
+
+**A helper is required.** VS Code FX generates CSS and JavaScript; the helper
+applies them to the desktop workbench. It is more than a color theme.
+
+| Helper | Extension ID |
+| --- | --- |
+| [Custom CSS and JS Loader](https://marketplace.visualstudio.com/items?itemName=be5invis.vscode-custom-css) | `be5invis.vscode-custom-css` |
+| [Apc Customize UI++](https://marketplace.visualstudio.com/items?itemName=drcika.apc-extension) | `drcika.apc-extension` |
+
+Helper compatibility depends on your VS Code version. The loader needs
+permission to modify the installation, and VS Code updates may require applying
+the effects again. Custom injection can trigger VS Code's installation-integrity
+notice; the helper's documentation explains its behavior.
+
+## Choose your mood
+
+Start with the defaults, then dial the effects up or down. For a softer look:
+
+```jsonc
+{
+  "vscodeFX.animationSpeed": "normal",
+  "vscodeFX.glow.intensity": "subtle",
+  "vscodeFX.uiPolish.accentColor": "#a78bfa",
+  "vscodeFX.particles.enabled": false
+}
+```
+
+Prefer a different accent? Leave the color empty to follow the theme. Presets
+include Synthwave, Cyberpunk, Ocean, Minimal, Ember, and Aurora.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `vscodeFX.enabled` | `true` | Toggle the effects as a whole. |
+| `vscodeFX.animationSpeed` | `normal` | Choose `slow`, `normal`, or `fast`. |
+| `vscodeFX.glow.intensity` | `normal` | Choose `subtle`, `normal`, or `intense`. |
+| `vscodeFX.uiPolish.accentColor` | `""` | Follow the theme or set a custom color. |
+| `vscodeFX.explorer.enabled` | `true` | Explorer folder, row, and focus motion. |
+| `vscodeFX.terminal.motion` | `true` | Terminal sessions, splits, titles, focus, and completion cues. |
+| `vscodeFX.terminal.activity` | `true` | Typing, paste, new-line, and output activity lights. |
+| `vscodeFX.workspaceMotion.enabled` | `true` | Editor splits, breadcrumbs, and Find-match cues. |
+| `vscodeFX.particles.enabled` | `false` | Optional particle bursts while typing in the editor. |
+
+Cursor styles, tab styles, individual durations, focus dimming, and other
+controls are available in the extension's settings. Effects use CSS plus
+renderer scripts; their cost depends on which features you enable and your
+workspace. You can turn individual systems off.
+
+## Useful commands
+
+| Command | Action |
+| --- | --- |
+| **VS Code FX: Enable All Effects** | Enable the master switch. |
+| **VS Code FX: Disable All Effects** | Disable the master switch. |
+| **VS Code FX: Install / Reload Effects** | Generate and apply the current configuration. |
+| **VS Code FX: Change Install Method** | Switch the CSS/JS helper. |
+
+## Compatibility and troubleshooting
+
+- **No change after installation?** Run **Install / Reload Effects**, check the
+  helper's notifications, and reload after a successful update.
+- **Too much glow or motion?** Choose `subtle`, use the individual toggles, or
+  enable reduced motion in your operating system.
+- **Something changed after a VS Code update?** Reapply the effects with a
+  compatible helper. FX styles target workbench elements that can change between
+  releases.
+- **An embedded extension panel looks different?** Workbench styles do not reach
+  inside other extensions' webviews.
+- **A particular theme or setup has a problem?** [Open an
+  issue](https://github.com/ZynzTehr/vscode-fx/issues) with your VS Code
+  version, operating system, theme, helper, and steps to reproduce it. Remove
+  private information from screenshots before sharing.
+
+## Help the next person discover it
+
+Used VS Code FX for a while? [Leave an honest Marketplace
+review](https://marketplace.visualstudio.com/items?itemName=VSCodeFX.vscode-fx&ssr=false#review-details).
+Mention the theme you use, the effects you like, and anything that could be
+better. Real experiences help other developers decide whether it fits their
+setup.
+
+If you want to follow the project, [star the
+repository](https://github.com/ZynzTehr/vscode-fx). Bug reports and ideas are
+welcome too.
+
+[Support development on GitHub Sponsors](https://github.com/sponsors/ZynzTehr).
+
+## Development and demo recording
+
+Run `npm test` to check the effect engines and `npm run package` to build the
+extension. The fictional [Motion Lab workspace and recording
+guide](demo/RECORDING.md) are provided for screenshots and videos without
+exposing personal projects.
+
+The screenshots, theme, icon theme, and optional effects used in any demo should
+be identified in its caption. VS Code FX adds effects; it does not include a
+full editor theme or icon pack.
 
 ---
 
-## ⭐ Enjoying VS Code FX?
+## License
 
-If this extension makes your editor feel alive, **a quick rating on the Marketplace goes a long way!**
+Copyright © 2024–2026 ZynzTehr. All rights reserved.
 
-<p align="center">
-  <a href="https://marketplace.visualstudio.com/items?itemName=VSCodeFX.vscode-fx&ssr=false#review-details">
-    <img src="https://img.shields.io/badge/⭐_Rate_VS_Code_FX-Marketplace-00d4ff?style=for-the-badge&logo=visual-studio-code&logoColor=white" alt="Rate on Marketplace" />
-  </a>
-</p>
+You may install and use official VS Code FX releases. Copying or modifying the
+code, using it in another project, or redistributing it requires prior written
+permission. See the [proprietary license](LICENSE) for the full terms.
 
-Your review helps other developers discover VS Code FX and motivates continued development. Even a quick ⭐⭐⭐⭐⭐ with no text makes a difference!
-
----
-
-## Contributing
-
-Contributions welcome! [Open an issue](https://github.com/ZynzTehr/vscode-fx/issues) or [submit a PR](https://github.com/ZynzTehr/vscode-fx/pulls).
-
----
-
-<p align="center">
-  <strong>MIT License</strong> · Made with caffeine and CSS
-</p>
+Earlier license grants and third-party licenses remain unchanged.

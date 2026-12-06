@@ -1,0 +1,8 @@
+{
+  "name": "motion-lab",
+  "private": true,
+  "description": "Fictional workspace used in the VS Code FX showcase",
+  "scripts": {
+    "preview": "node scripts/preview.mjs"
+  }
+}

@@ -52,6 +52,8 @@ export function generateCSS(context: vscode.ExtensionContext): { cssPath: string
   css += `  --fx-tab-duration: ${durations.tabs}ms;\n`;
   css += `  --fx-palette-duration: ${durations.commandPalette}ms;\n`;
   css += `  --fx-dim-duration: ${durations.focusDimming}ms;\n`;
+  css += `  --fx-explorer-duration: ${Math.round((config.get<number>("explorer.duration") || 220) * speedMultiplier)}ms;\n`;
+  css += `  --fx-workbench-duration: ${Math.round((config.get<number>("workspaceMotion.duration") || 260) * speedMultiplier)}ms;\n`;
 
   // Glow intensity
   const glowIntensity = config.get<string>("glow.intensity") || "normal";
@@ -89,6 +91,11 @@ export function generateCSS(context: vscode.ExtensionContext): { cssPath: string
     css += readAnimFile(animDir, "uiPolish.css");
   }
 
+  // === Explorer ===
+  if (config.get<boolean>("explorer.enabled")) {
+    css += readAnimFile(animDir, "explorer.css");
+  }
+
   // === Cursor ===
   if (config.get<boolean>("cursor.enabled")) {
     css += readAnimFile(animDir, "cursor.css");
@@ -124,6 +131,41 @@ export function generateCSS(context: vscode.ExtensionContext): { cssPath: string
     css += readAnimFile(animDir, "terminal.css");
   }
 
+  // === Smooth Panel Transitions ===
+  if (config.get<boolean>("smoothPanels.enabled")) {
+    css += readAnimFile(animDir, "smoothPanels.css");
+  }
+
+  if (config.get<boolean>("workspaceMotion.enabled") || config.get<boolean>("terminal.enabled") && (config.get<boolean>("terminal.motion") || config.get<boolean>("terminal.activity"))) {
+    css += readAnimFile(animDir, "workbenchMotion.css");
+  }
+
+  // === Notification Toast Animations ===
+  if (config.get<boolean>("notifications.enabled")) {
+    css += readAnimFile(animDir, "notifications.css");
+  }
+
+  // === Bracket Pair Glow ===
+  if (config.get<boolean>("bracketGlow.enabled")) {
+    css += readAnimFile(animDir, "bracketGlow.css");
+  }
+
+  // === Git Diff Line Glow ===
+  if (config.get<boolean>("diffGlow.enabled")) {
+    css += readAnimFile(animDir, "diffGlow.css");
+  }
+
+  // === Focus Tunnel (Vignette) ===
+  if (config.get<boolean>("focusTunnel.enabled")) {
+    css += readAnimFile(animDir, "focusTunnel.css");
+  }
+
+  // === Theme Preset ===
+  const preset = config.get<string>("preset");
+  if (preset && preset !== "none") {
+    css += readAnimFile(animDir, "presets.css");
+  }
+
   // === Custom CSS ===
   const customCSS = config.get<string>("customCSS");
   if (customCSS) {
@@ -148,9 +190,52 @@ export function generateCSS(context: vscode.ExtensionContext): { cssPath: string
     js += `})();\n\n`;
   }
 
+  // === Explorer JS ===
+  if (config.get<boolean>("explorer.enabled")) {
+    js += readAnimFile(animDir, "explorer.js");
+  }
+
+  // === Smooth Panel Transitions JS ===
+  if (config.get<boolean>("smoothPanels.enabled")) {
+    js += readAnimFile(animDir, "smoothPanels.js");
+  }
+
+  if (config.get<boolean>("workspaceMotion.enabled") || config.get<boolean>("terminal.enabled") && config.get<boolean>("terminal.motion")) {
+    js += readAnimFile(animDir, "workbenchMotion.js");
+  }
+
+  if (config.get<boolean>("terminal.enabled") && config.get<boolean>("terminal.activity")) {
+    js += readAnimFile(animDir, "terminalActivity.js");
+  }
+
   // === Ripples JS ===
   if (config.get<boolean>("ripples.enabled")) {
     js += readAnimFile(animDir, "ripples.js");
+  }
+
+  // === Cursor Trail JS ===
+  if (config.get<boolean>("cursor.enabled") && config.get<string>("cursor.style") === "trail") {
+    js += readAnimFile(animDir, "cursorTrail.js");
+  }
+
+  // === Particles JS ===
+  if (config.get<boolean>("particles.enabled")) {
+    js += readAnimFile(animDir, "particles.js");
+  }
+
+  // === Minimap Heat Glow JS ===
+  if (config.get<boolean>("minimapHeat.enabled")) {
+    js += readAnimFile(animDir, "minimapHeat.js");
+  }
+
+  // === Typing Combo Counter JS ===
+  if (config.get<boolean>("comboCounter.enabled")) {
+    js += readAnimFile(animDir, "comboCounter.js");
+  }
+
+  // === Cursor Ripple JS ===
+  if (config.get<boolean>("cursorRipple.enabled")) {
+    js += readAnimFile(animDir, "cursorRipple.js");
   }
 
   writeDist(distDir, css, js);
@@ -167,6 +252,8 @@ export function getBodyClasses(config: vscode.WorkspaceConfiguration): string[] 
   if (config.get<boolean>("uiPolish.enabled")) { classes.push("fx-ui-polish"); }
   if (config.get<boolean>("uiPolish.inputGlow")) { classes.push("fx-input-glow"); }
   if (config.get<boolean>("uiPolish.tabLift")) { classes.push("fx-tab-lift"); }
+  if (config.get<boolean>("explorer.enabled")) { classes.push("fx-explorer-motion"); }
+  if (config.get<boolean>("workspaceMotion.enabled")) { classes.push("fx-workspace-motion"); }
 
   // Cursor style
   if (config.get<boolean>("cursor.enabled")) {
@@ -207,9 +294,42 @@ export function getBodyClasses(config: vscode.WorkspaceConfiguration): string[] 
   // Terminal
   if (config.get<boolean>("terminal.enabled")) {
     classes.push("fx-terminal");
+    if (config.get<boolean>("terminal.motion")) { classes.push("fx-terminal-motion"); }
+    if (config.get<boolean>("terminal.activity")) { classes.push("fx-terminal-activity"); }
     if (config.get<boolean>("terminal.focusDimming")) {
       classes.push("fx-terminal-dim");
     }
+  }
+
+  // Smooth Panels
+  if (config.get<boolean>("smoothPanels.enabled")) {
+    classes.push("fx-smooth-panels");
+  }
+
+  // Notification Toast Animations
+  if (config.get<boolean>("notifications.enabled")) {
+    classes.push("fx-toast-anim");
+  }
+
+  // Bracket Pair Glow
+  if (config.get<boolean>("bracketGlow.enabled")) {
+    classes.push("fx-bracket-glow");
+  }
+
+  // Git Diff Line Glow
+  if (config.get<boolean>("diffGlow.enabled")) {
+    classes.push("fx-diff-glow");
+  }
+
+  // Focus Tunnel
+  if (config.get<boolean>("focusTunnel.enabled")) {
+    classes.push("fx-focus-tunnel");
+  }
+
+  // Theme Preset
+  const preset = config.get<string>("preset");
+  if (preset && preset !== "none") {
+    classes.push(`fx-preset-${preset}`);
   }
 
   return classes;

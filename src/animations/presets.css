@@ -1,0 +1,87 @@
+/* VS Code FX — Theme Presets
+   Override CSS variables based on the selected preset.
+   Each preset defines accent, glow, speeds, and effect intensities. */
+
+/* === Synthwave === */
+.fx-preset-synthwave {
+    --fx-accent: #ff2975 !important;
+    --fx-glow: color-mix(in srgb, #ff2975 30%, transparent) !important;
+    --fx-speed: 160ms !important;
+    --fx-glow-spread: 12px !important;
+    --fx-glow-inner: rgba(255, 41, 117, 0.5) !important;
+    --fx-glow-outer-spread: 18px !important;
+    --fx-glow-outer: rgba(255, 41, 117, 0.3) !important;
+    --fx-glow-border: rgba(255, 41, 117, 0.7) !important;
+    --fx-cursor-duration: 180ms !important;
+    --fx-cursor-trail-duration: 400ms !important;
+}
+
+/* === Cyberpunk === */
+.fx-preset-cyberpunk {
+    --fx-accent: #fcee09 !important;
+    --fx-glow: color-mix(in srgb, #fcee09 28%, transparent) !important;
+    --fx-speed: 120ms !important;
+    --fx-glow-spread: 10px !important;
+    --fx-glow-inner: rgba(252, 238, 9, 0.45) !important;
+    --fx-glow-outer-spread: 16px !important;
+    --fx-glow-outer: rgba(252, 238, 9, 0.25) !important;
+    --fx-glow-border: rgba(252, 238, 9, 0.65) !important;
+    --fx-cursor-duration: 150ms !important;
+    --fx-cursor-trail-duration: 300ms !important;
+}
+
+/* === Ocean === */
+.fx-preset-ocean {
+    --fx-accent: #0ea5e9 !important;
+    --fx-glow: color-mix(in srgb, #0ea5e9 22%, transparent) !important;
+    --fx-speed: 180ms !important;
+    --fx-glow-spread: 10px !important;
+    --fx-glow-inner: rgba(14, 165, 233, 0.35) !important;
+    --fx-glow-outer-spread: 14px !important;
+    --fx-glow-outer: rgba(14, 165, 233, 0.2) !important;
+    --fx-glow-border: rgba(14, 165, 233, 0.5) !important;
+    --fx-cursor-duration: 220ms !important;
+    --fx-cursor-trail-duration: 380ms !important;
+}
+
+/* === Minimal === */
+.fx-preset-minimal {
+    --fx-accent: rgba(255, 255, 255, 0.5) !important;
+    --fx-glow: rgba(255, 255, 255, 0.06) !important;
+    --fx-speed: 200ms !important;
+    --fx-glow-spread: 4px !important;
+    --fx-glow-inner: rgba(255, 255, 255, 0.1) !important;
+    --fx-glow-outer-spread: 6px !important;
+    --fx-glow-outer: rgba(255, 255, 255, 0.05) !important;
+    --fx-glow-border: rgba(255, 255, 255, 0.15) !important;
+    --fx-cursor-duration: 250ms !important;
+    --fx-cursor-trail-duration: 300ms !important;
+}
+
+/* === Ember === */
+.fx-preset-ember {
+    --fx-accent: #f97316 !important;
+    --fx-glow: color-mix(in srgb, #f97316 26%, transparent) !important;
+    --fx-speed: 140ms !important;
+    --fx-glow-spread: 10px !important;
+    --fx-glow-inner: rgba(249, 115, 22, 0.4) !important;
+    --fx-glow-outer-spread: 15px !important;
+    --fx-glow-outer: rgba(249, 115, 22, 0.25) !important;
+    --fx-glow-border: rgba(249, 115, 22, 0.6) !important;
+    --fx-cursor-duration: 180ms !important;
+    --fx-cursor-trail-duration: 350ms !important;
+}
+
+/* === Aurora === */
+.fx-preset-aurora {
+    --fx-accent: #a855f7 !important;
+    --fx-glow: color-mix(in srgb, #a855f7 24%, transparent) !important;
+    --fx-speed: 160ms !important;
+    --fx-glow-spread: 11px !important;
+    --fx-glow-inner: rgba(168, 85, 247, 0.4) !important;
+    --fx-glow-outer-spread: 16px !important;
+    --fx-glow-outer: rgba(168, 85, 247, 0.25) !important;
+    --fx-glow-border: rgba(168, 85, 247, 0.6) !important;
+    --fx-cursor-duration: 190ms !important;
+    --fx-cursor-trail-duration: 370ms !important;
+}

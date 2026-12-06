@@ -1,21 +1,43 @@
-MIT License
+# VS Code FX Proprietary License
 
-Copyright (c) 2024 VS Code FX
+Copyright (c) 2024-2026 ZynzTehr. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Ownership
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+VS Code FX and its original source code, documentation, and assets remain the
+property of the copyright holder. No ownership rights are transferred.
+
+2.Permitted use
+
+You may download, install, and run official, unmodified releases of VS Code FX
+for personal or internal business use. This permission includes the copies
+needed for installation and backup, changing supported settings, and generating
+and applying the CSS and JavaScript required by the extension's intended use.
+You may also record and share screenshots or videos of the extension in use.
+
+3.Restrictions
+
+Except for the permitted use above, or where applicable law requires otherwise,
+you may not copy, modify, adapt, incorporate into another project, publish,
+redistribute, sublicense, sell, or create derivative works from the software,
+its source code, documentation, or assets without the copyright holder's prior
+written permission. Making the source code publicly visible does not grant
+permission to reuse it.
+
+4.Third-party material and earlier licenses
+
+Third-party components remain subject to their own licenses and notices. This
+license applies only to material the copyright holder is entitled to license
+under these terms. It does not revoke rights already granted under an earlier
+license or replace any third-party license.
+
+5.No warranty
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE, AND NONINFRINGEMENT. TO THE EXTENT PERMITTED BY LAW, THE COPYRIGHT
+HOLDER IS NOT LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM
+THE SOFTWARE OR ITS USE.
+
+For permission beyond the uses above, contact ZynzTehr through the project's
+official repository: <https://github.com/ZynzTehr/vscode-fx>.

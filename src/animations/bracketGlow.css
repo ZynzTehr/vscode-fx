@@ -1,0 +1,21 @@
+/* VS Code FX — Bracket Pair Glow
+   Pulsing glow on matching bracket pairs when cursor is on a bracket. */
+
+/* Bracket match highlight — glow effect */
+.fx-bracket-glow .monaco-editor .bracket-match {
+    border-color: var(--fx-accent) !important;
+    box-shadow: 0 0 8px var(--fx-glow),
+                0 0 16px color-mix(in srgb, var(--fx-accent) 20%, transparent) !important;
+    animation: fx-bracket-pulse 1.5s ease-in-out infinite;
+    background-color: color-mix(in srgb, var(--fx-accent) 8%, transparent) !important;
+}
+
+@keyframes fx-bracket-pulse {
+    0%, 100% { box-shadow: 0 0 8px var(--fx-glow), 0 0 16px color-mix(in srgb, var(--fx-accent) 20%, transparent); }
+    50% { box-shadow: 0 0 12px var(--fx-glow), 0 0 24px color-mix(in srgb, var(--fx-accent) 35%, transparent); }
+}
+
+/* Bracket pair colorization guide lines — subtle glow */
+.fx-bracket-glow .monaco-editor .bracket-indent-guide.active {
+    box-shadow: 0 0 4px var(--fx-glow);
+}

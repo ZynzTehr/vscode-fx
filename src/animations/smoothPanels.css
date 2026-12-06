@@ -1,0 +1,21 @@
+/* VS Code owns grid dimensions. Animate painted surfaces instead of delaying
+   layout, which would also make dragging dividers and terminal sizing lag. */
+.fx-smooth-panels .monaco-workbench :is(.part.sidebar, .part.auxiliarybar, .part.panel, .part.editor) {
+    transition-property: opacity, box-shadow !important;
+}
+
+/* A frozen exit surface survives Monaco hiding its grid cell. */
+.fx-panel-exit {
+    pointer-events: none !important;
+    user-select: none !important;
+    contain: strict;
+    overflow: hidden !important;
+}
+.fx-panel-exit * {
+    pointer-events: none !important;
+    animation: none !important;
+    transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .fx-panel-exit { display: none !important; }
+}

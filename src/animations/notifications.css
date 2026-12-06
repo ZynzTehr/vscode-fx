@@ -1,0 +1,33 @@
+/* VS Code FX — Notification Toast Animations
+   Slide-in and glow effects for notification toasts. */
+
+/* Notification container — slide in from right */
+.fx-toast-anim .monaco-workbench .notifications-list-container .monaco-list-row {
+    animation: fx-toast-slide-in 300ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@keyframes fx-toast-slide-in {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Notification items get a subtle accent border on hover */
+.fx-toast-anim .monaco-workbench .notification-list-item:hover {
+    box-shadow: inset 2px 0 var(--fx-accent) !important;
+}
+
+/* Notification toast container glow */
+.fx-toast-anim .monaco-workbench .notifications-toasts {
+    filter: drop-shadow(0 4px 12px var(--fx-glow));
+}
+
+/* Close button hover */
+.fx-toast-anim .monaco-workbench .notification-list-item .action-label:hover {
+    box-shadow: 0 0 6px var(--fx-glow);
+}

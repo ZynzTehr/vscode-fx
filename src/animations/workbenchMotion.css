@@ -1,0 +1,52 @@
+/* Temporary, inert paint surfaces never participate in VS Code's layout. */
+.fx-motion-ghost {
+    pointer-events: none !important;
+    user-select: none !important;
+    overflow: hidden !important;
+    contain: strict;
+    box-sizing: border-box !important;
+    transform-origin: center;
+}
+.fx-motion-ghost * {
+    pointer-events: none !important;
+    animation: none !important;
+    transition: none !important;
+    caret-color: transparent !important;
+}
+.fx-motion-ghost.hc-black, .fx-motion-ghost.hc-light { display: none !important; }
+.fx-terminal-signal {
+    background-color: transparent !important;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--fx-signal), inset 0 0 20px color-mix(in srgb, var(--fx-signal) 25%, transparent) !important;
+}
+.fx-terminal-sweep {
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fx-signal) 55%, transparent) !important;
+    background-image: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--fx-signal) 10%, transparent) 50%, transparent 60%) !important;
+    background-size: 200% 100% !important;
+    background-repeat: no-repeat !important;
+}
+.fx-split-divider {
+    background: var(--fx-accent) !important;
+    box-shadow: 0 0 8px var(--fx-accent) !important;
+}
+.fx-terminal-activity-light {
+    position: fixed !important;
+    z-index: 10002;
+    pointer-events: none !important;
+    user-select: none !important;
+    border-radius: 2px;
+    transform-origin: left center;
+    background-color: var(--vscode-textLink-foreground, var(--fx-accent)) !important;
+    box-shadow: 0 0 6px var(--vscode-textLink-foreground, var(--fx-accent));
+}
+.fx-terminal-activity-output {
+    background-color: transparent !important;
+    background-image: linear-gradient(transparent, var(--vscode-textLink-foreground, var(--fx-accent)), transparent);
+    background-size: 100% 200%;
+    background-repeat: no-repeat;
+    box-shadow: none;
+}
+.fx-terminal-activity-light.hc-black, .fx-terminal-activity-light.hc-light { display: none !important; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .fx-motion-ghost, .fx-terminal-activity-light { display: none !important; }
+}

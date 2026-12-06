@@ -1,4 +1,6 @@
 .vscode/**
+.history/**
+tests/**
 .vscode-test/**
 src/*.ts
 node_modules/**
@@ -8,3 +10,13 @@ webpack.config.js
 BUILD_HANDOFF.md
 **/*.ts
 **/*.map
+MyNewAgent/**
+*.vsix
+feature-ideas.txt
+.git/**
+.github/**
+
+demo/**
+scripts/**
+static/demos/README.md
+.markdownlint.json

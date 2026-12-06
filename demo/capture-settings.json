@@ -1,0 +1,78 @@
+{
+  "vscodeFX.autoInstall": false,
+  "workbench.colorTheme": "Night Hacker",
+  "workbench.iconTheme": "catppuccin-mocha",
+  "workbench.productIconTheme": "fluent-icons",
+  "workbench.startupEditor": "none",
+  "workbench.tips.enabled": false,
+  "workbench.welcomePage.walkthroughs.openOnInstall": false,
+  "workbench.editor.enablePreview": false,
+  "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "workbench.layoutControl.enabled": false,
+  "chat.disableAIFeatures": true,
+  "workbench.commandCenter": false,
+  "window.title": "VS Code FX \u2014 Motion Lab",
+  "window.zoomLevel": 0,
+  "editor.fontFamily": "Menlo, monospace",
+  "editor.fontSize": 18,
+  "editor.lineHeight": 30,
+  "editor.fontLigatures": false,
+  "editor.minimap.enabled": false,
+  "editor.stickyScroll.enabled": false,
+  "editor.wordWrap": "on",
+  "editor.scrollBeyondLastLine": false,
+  "editor.smoothScrolling": true,
+  "workbench.list.smoothScrolling": true,
+  "explorer.compactFolders": false,
+  "editor.guides.bracketPairs": true,
+  "editor.renderLineHighlight": "all",
+  "editor.bracketPairColorization.enabled": true,
+  "terminal.integrated.fontFamily": "Menlo, monospace",
+  "terminal.integrated.fontSize": 16,
+  "terminal.integrated.lineHeight": 1.35,
+  "terminal.integrated.defaultProfile.osx": "Demo zsh",
+  "terminal.integrated.profiles.osx": {
+    "Demo zsh": {
+      "path": "/bin/zsh",
+      "args": [
+        "-f"
+      ],
+      "env": {
+        "PS1": "\u276f ",
+        "RPS1": ""
+      }
+    }
+  },
+  "terminal.integrated.enablePersistentSessions": false,
+  "terminal.integrated.tabs.hideCondition": "never",
+  "terminal.integrated.initialHint": false,
+  "extensions.ignoreRecommendations": true,
+  "update.showReleaseNotes": false,
+  "git.enabled": false,
+  "typescript.suggest.autoImports": false,
+  "workbench.colorCustomizations": {
+    "[Night Hacker]": {
+      "focusBorder": "#a78bfa",
+      "textLink.foreground": "#a78bfa",
+      "editor.background": "#0c1020",
+      "editor.foreground": "#e2e8f0",
+      "editorLineNumber.foreground": "#586080",
+      "editorLineNumber.activeForeground": "#c4b5fd",
+      "editorCursor.foreground": "#67e8f9",
+      "sideBar.background": "#090e1b",
+      "activityBar.background": "#090e1b",
+      "titleBar.activeBackground": "#090d18",
+      "statusBar.background": "#090d18",
+      "tab.activeBackground": "#151a2f",
+      "tab.activeForeground": "#f1f5f9",
+      "terminal.background": "#090e1b",
+      "terminal.foreground": "#c4f9e1",
+      "terminalCursor.foreground": "#a78bfa",
+      "button.background": "#7c3aed",
+      "button.hoverBackground": "#8b5cf6",
+      "terminal.selectionBackground": "#302246",
+      "terminal.selectionForeground": "#f2efff"
+    }
+  },
+  "vscodeFX.installMethod": "Custom CSS and JS"
+}

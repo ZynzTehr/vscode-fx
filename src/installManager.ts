@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import * as fs from "fs";
 import * as path from "path";
 
 /** Supported CSS injection helper extensions */
@@ -60,6 +61,31 @@ export class InstallationManager {
     }
 
     return `file:///${normalized}`;
+  }
+
+  /** Inspect the helper's on-disk injection, not just its configured import paths.
+   *  undefined means this helper/layout cannot be inspected. */
+  areEffectsInstalled(cssPath: string, jsPath: string): boolean | undefined {
+    if (this.method !== InstallMethod.CustomCSS) return undefined;
+
+    const imports = vscode.workspace.getConfiguration().get<string[]>(this.config.importSetting) || [];
+    if (!imports.includes(this.toFileUri(cssPath)) || !imports.includes(this.toFileUri(jsPath))) return false;
+
+    const basePath = path.join(vscode.env.appRoot, "out", "vs", "code");
+    for (const dir of ["electron-browser/workbench", "electron-browser", "electron-sandbox/workbench", "electron-sandbox"]) {
+      for (const file of ["workbench-dev.html", "workbench.esm.html", "workbench.html", "workbench-apc-extension.html"]) {
+        const htmlPath = path.join(basePath, dir, file);
+        if (!fs.existsSync(htmlPath)) continue;
+        try {
+          const html = fs.readFileSync(htmlPath, "utf-8");
+          return html.includes(`<style>${fs.readFileSync(cssPath, "utf-8")}</style>`)
+            && html.includes(`<script>${fs.readFileSync(jsPath, "utf-8")}</script>`);
+        } catch {
+          return undefined;
+        }
+      }
+    }
+    return undefined;
   }
 
   /**
@@ -137,6 +163,14 @@ export class InstallationManager {
     } catch (err) {
       vscode.window.showErrorMessage(
         `Failed to run "${this.config.installCommand}": ${err}`
+      );
+      return false;
+    }
+
+    // The helper can swallow write/read errors and resolve its command anyway.
+    if (this.areEffectsInstalled(cssPath, jsPath) === false) {
+      vscode.window.showErrorMessage(
+        "VS Code FX: The loader did not inject the current effects. Check the Custom CSS and JS Loader notifications and file permissions."
       );
       return false;
     }

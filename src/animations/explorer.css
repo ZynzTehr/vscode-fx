@@ -1,0 +1,44 @@
+/* Explorer motion complements UI Polish's existing glass and left accent. */
+.fx-explorer-motion .monaco-workbench .explorer-folders-view {
+    position: relative;
+}
+.fx-explorer-motion .monaco-workbench .explorer-folders-view .monaco-tl-twistie:not(.codicon-tree-item-loading)::before {
+    transition: transform var(--fx-explorer-duration, 220ms) cubic-bezier(.2, .8, .2, 1);
+}
+.fx-explorer-motion .monaco-workbench .explorer-folders-view .monaco-list-row .explorer-item {
+    transition: translate var(--fx-speed, 140ms) ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .fx-explorer-motion .monaco-workbench .explorer-folders-view .monaco-list-row:hover:not(:has(input)) .explorer-item {
+        translate: 2px 0;
+    }
+}
+.fx-explorer-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none !important;
+    contain: strict;
+    z-index: 5;
+}
+.fx-explorer-layer * { pointer-events: none !important; }
+.fx-explorer-focus {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--fx-accent);
+    box-shadow: 0 0 8px var(--fx-glow);
+    opacity: .75;
+}
+.fx-explorer-ghost {
+    position: absolute !important;
+    margin: 0 !important;
+    outline: none !important;
+    animation: none !important;
+    transition: none !important;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .fx-explorer-layer { display: none !important; }
+}

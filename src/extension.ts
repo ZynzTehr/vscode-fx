@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { generateCSS, getBodyClasses } from "./cssGenerator";
-import { InstallationManager, InstallMethod } from "./installManager";
+import { InstallMethod, InstallationManager } from "./installManager";
 import { maybeShowRatingNudge } from "./ratingNudge";
 
 let installManager: InstallationManager;
@@ -35,8 +35,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   // === Auto-install if enabled ===
   if (config.get<boolean>("autoInstall")) {
-    // Skip helper check on subsequent activations — only prompt on first-time setup
-    await installManager.install(cssPath, jsPath, !isFirstTime);
+    const installed = installManager.areEffectsInstalled(cssPath, jsPath);
+    if (installed !== true) {
+      const success = await installManager.install(cssPath, jsPath, !isFirstTime);
+      if (success && installed === false) {
+        // Injection happens after this window loaded. Another reload executes
+        // the new script; do not block activation on this notification.
+        void vscode.window.showInformationMessage(
+          "VS Code FX: Updated effects are installed. Reload this window to load them.",
+          "Reload"
+        ).then(choice => {
+          if (choice === "Reload") {
+            return vscode.commands.executeCommand("workbench.action.reloadWindow");
+          }
+        });
+      }
+    }
   }
 
   // === Listen for configuration changes ===
@@ -146,7 +160,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   // === Status bar info ===
   const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   statusBar.text = config.get<boolean>("enabled") ? "$(sparkle) FX" : "$(circle-slash) FX";
-  statusBar.tooltip = "VS Code FX — Click to toggle";
+  statusBar.tooltip = `VS Code FX v${context.extension.packageJSON.version} — Click to toggle`;
   statusBar.command = config.get<boolean>("enabled") ? "vscodeFX.disable" : "vscodeFX.enable";
   statusBar.show();
   context.subscriptions.push(statusBar);
@@ -155,7 +169,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   maybeShowRatingNudge(context);
 
   // Log activation
-  console.log("VS Code FX activated");
+  console.log(`VS Code FX v${context.extension.packageJSON.version} activated`);
 }
 
 export function deactivate(): void {

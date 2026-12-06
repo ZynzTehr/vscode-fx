@@ -1,0 +1,42 @@
+/* VS Code FX — Git Diff Line Glow
+   Added lines glow green, removed lines glow red with subtle pulse. */
+
+/* Inserted lines — green glow */
+.fx-diff-glow .monaco-editor .line-insert,
+.fx-diff-glow .monaco-editor .char-insert {
+    box-shadow: inset 3px 0 #4ec94e,
+                inset 0 0 12px rgba(78, 201, 78, 0.1) !important;
+    transition: box-shadow 200ms ease !important;
+}
+
+/* Deleted lines — red glow */
+.fx-diff-glow .monaco-editor .line-delete,
+.fx-diff-glow .monaco-editor .char-delete {
+    box-shadow: inset 3px 0 #f44747,
+                inset 0 0 12px rgba(244, 71, 71, 0.1) !important;
+    transition: box-shadow 200ms ease !important;
+}
+
+/* Gutter decorations — inserted */
+.fx-diff-glow .monaco-editor .margin-view-overlays .insert-sign {
+    filter: drop-shadow(0 0 4px rgba(78, 201, 78, 0.5));
+}
+
+/* Gutter decorations — deleted */
+.fx-diff-glow .monaco-editor .margin-view-overlays .delete-sign {
+    filter: drop-shadow(0 0 4px rgba(244, 71, 71, 0.5));
+}
+
+/* Modified lines — accent glow */
+.fx-diff-glow .monaco-editor .line-modified {
+    box-shadow: inset 3px 0 var(--fx-accent),
+                inset 0 0 12px color-mix(in srgb, var(--fx-accent) 10%, transparent) !important;
+}
+
+/* Diff editor overview ruler glow */
+.fx-diff-glow .monaco-editor .diffOverviewRuler .insert {
+    filter: drop-shadow(0 0 3px rgba(78, 201, 78, 0.6));
+}
+.fx-diff-glow .monaco-editor .diffOverviewRuler .delete {
+    filter: drop-shadow(0 0 3px rgba(244, 71, 71, 0.6));
+}

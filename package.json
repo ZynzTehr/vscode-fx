@@ -2,7 +2,7 @@
   "name": "vscode-fx",
   "displayName": "VS Code FX",
   "description": "Premium animations, neon glows, ripple effects, and smooth motion for VS Code: theme-aware and fully customizable",
-  "version": "1.0.4",
+  "version": "1.5.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/ZynzTehr/vscode-fx.git"
@@ -20,7 +20,7 @@
   },
   "publisher": "VSCodeFX",
   "readme": "README.md",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "vscode": "^1.74.0"
   },
@@ -338,6 +338,32 @@
           "description": "Glow on terminal panel border when focused",
           "order": 102
         },
+        "vscodeFX.terminal.motion": {
+          "type": "boolean",
+          "default": true,
+          "description": "Animate terminal sessions, splits, tab titles, focus sweeps and shell command completion (status colors require shell integration)",
+          "order": 103
+        },
+        "vscodeFX.terminal.activity": {
+          "type": "boolean",
+          "default": true,
+          "description": "Subtle caret, paste and new-line glows plus rate-limited output activity; paused in scrollback, selections, full-screen terminal apps and reduced-motion mode",
+          "order": 103.1
+        },
+        "vscodeFX.workspaceMotion.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Animate editor splits, breadcrumb path changes and newly selected Find matches",
+          "order": 104
+        },
+        "vscodeFX.workspaceMotion.duration": {
+          "type": "number",
+          "default": 260,
+          "minimum": 100,
+          "maximum": 500,
+          "description": "Terminal and editor motion duration in milliseconds, scaled by Animation Speed",
+          "order": 105
+        },
         "vscodeFX.durations.cursor": {
           "type": "number",
           "default": 200,
@@ -392,11 +418,99 @@
           "description": "Additional custom CSS to inject (advanced)",
           "editPresentation": "multilineText",
           "order": 200
+        },
+        "vscodeFX.preset": {
+          "type": "string",
+          "enum": ["none", "synthwave", "cyberpunk", "ocean", "minimal", "ember", "aurora"],
+          "enumDescriptions": [
+            "No preset — use manual settings",
+            "Hot pink and electric cyan with heavy neon glow",
+            "Electric yellow with aggressive animations",
+            "Cool blue with smooth, flowing motion",
+            "Soft whites with subtle, barely-there effects",
+            "Warm orange with medium glow intensity",
+            "Rich purple with elegant, deep glow"
+          ],
+          "default": "none",
+          "description": "Theme preset — sets all colors and glow intensities at once",
+          "order": 3
+        },
+        "vscodeFX.particles.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Particle bursts: tiny glowing dots spray from cursor on each keystroke",
+          "order": 50
+        },
+        "vscodeFX.explorer.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Animate Explorer folder changes, new/deleted rows, and keyboard focus while retaining the existing glass and left glow",
+          "order": 51
+        },
+        "vscodeFX.explorer.duration": {
+          "type": "number",
+          "default": 220,
+          "minimum": 80,
+          "maximum": 500,
+          "description": "Explorer folder and row animation duration in milliseconds, scaled by Animation Speed",
+          "order": 51.1
+        },
+        "vscodeFX.smoothPanels.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Smooth slide-in/out transitions when opening/closing panels (terminal, sidebar, explorer)",
+          "order": 51
+        },
+        "vscodeFX.notifications.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Notification toasts slide in from the right with a glow border",
+          "order": 52
+        },
+        "vscodeFX.bracketGlow.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Matching brackets glow and pulse when cursor is on a bracket",
+          "order": 53
+        },
+        "vscodeFX.diffGlow.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Git diff lines glow green (added), red (removed), or accent (modified)",
+          "order": 54
+        },
+        "vscodeFX.focusTunnel.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Cinematic vignette darkening around screen edges, shifts with panel focus",
+          "order": 55
+        },
+        "vscodeFX.minimapHeat.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Minimap glows warmer in recently edited areas (experimental)",
+          "order": 56
+        },
+        "vscodeFX.comboCounter.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Typing combo counter: shows keystroke streak near cursor with tier escalation",
+          "order": 57
+        },
+        "vscodeFX.cursorRipple.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ripple effect blooms outward from the cursor when you click to place it in the editor",
+          "order": 58
         }
       }
     }
   },
   "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "demo:prepare": "node scripts/prepare-demo.cjs",
+    "demo:open": "node scripts/prepare-demo.cjs --launch",
+    "vscode:prepublish": "npm run package",
     "compile": "webpack",
     "watch": "webpack --watch",
     "package": "webpack --mode production --devtool hidden-source-map",

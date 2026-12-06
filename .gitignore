@@ -2,3 +2,14 @@ node_modules/
 dist/
 *.vsix
 .vscode-test/
+
+.env
+
+# Local tooling, editor history, and machine-specific settings.
+MyNewAgent/
+.history/
+.vscode/settings.json
+
+# Keep original demo recordings out of the repository.
+demo/.recordings/
+static/demos/raw/

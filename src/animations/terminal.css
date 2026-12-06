@@ -19,27 +19,60 @@
 }
 
 /* Terminal tab hover effects */
-.fx-terminal .monaco-workbench .part.panel .terminal-tabs-entry {
+/* Monaco's terminal list supplies a rectangular hover fill/outline too.
+   Keep the animated underline and keyboard focus styling off hover. */
+.fx-terminal .monaco-workbench .part.panel .tabs-list .monaco-list-row:hover,
+.fx-terminal .monaco-workbench .part.panel .terminal-tabs-entry:hover {
+    background-color: transparent !important;
+    outline: none !important;
+}
+.fx-terminal .monaco-workbench .part.panel .terminal-tabs-entry,
+.fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item {
+    position: relative;
     transition: background-color var(--fx-speed, 140ms) ease,
         box-shadow var(--fx-speed, 140ms) ease,
         translate 180ms cubic-bezier(.2, .8, .2, 1) !important;
 }
-.fx-terminal .monaco-workbench .part.panel .terminal-tabs-entry:hover {
-    box-shadow: inset 0 2px var(--fx-accent),
-                inset 0 -12px 18px -16px var(--fx-accent) !important;
+.fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item > .action-label {
+    position: relative;
 }
-.fx-terminal .monaco-workbench .part.panel .terminal-tabs-entry.is-active {
-    box-shadow: inset 0 2px var(--fx-accent),
-                inset 0 8px 16px -12px var(--fx-accent) !important;
+
+/* Use the label's pseudo-element: the action item's pseudo-elements are
+   reserved by VS Code for hidden drag-and-drop indicators. */
+.fx-terminal .monaco-workbench .part.panel .terminal-tabs-entry::after,
+.fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item > .action-label::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--fx-accent);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform var(--fx-speed, 140ms) ease;
+    filter: drop-shadow(0 0 4px var(--fx-glow));
+    pointer-events: none;
+}
+.fx-terminal .monaco-workbench .part.panel .terminal-tabs-entry:is(:hover, .is-active)::after,
+.fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item:is(:hover, .checked) > .action-label::after {
+    transform: scaleX(1);
 }
 
 /* Panel tab bar (Terminal, Output, Debug Console tabs) */
-.fx-terminal .monaco-workbench .part.panel > .composite.title .action-item:hover {
-    box-shadow: inset 0 -2px var(--fx-accent) !important;
+/* Remove the rectangular hover fill/outline, including the modern tab indicator.
+   Keep the animated underline and keyboard focus styling off hover. */
+.fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item:hover,
+.fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item:hover > .action-label,
+.fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item:hover > .active-item-indicator {
+    background-color: transparent !important;
+    outline: none !important;
 }
-.fx-terminal .monaco-workbench .part.panel > .composite.title .action-item.checked {
-    box-shadow: inset 0 -2px var(--fx-accent) !important;
-    filter: drop-shadow(0 0 4px var(--fx-glow));
+/* Suppress the immediate underline from UI Polish so only the animated line
+   draws on hover. The checked tab's underline remains visible above. */
+.fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item:is(:hover, .checked),
+.fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item > .action-label:hover {
+    box-shadow: none !important;
 }
 
 /* Terminal scrollbar */
@@ -55,7 +88,8 @@
 
 /* Terminal tab lift on hover */
 @media (prefers-reduced-motion: no-preference) {
-    .fx-terminal .monaco-workbench .part.panel .terminal-tabs-entry:hover {
-        translate: 0 -1px;
+    .fx-terminal .monaco-workbench .part.panel .terminal-tabs-entry:hover,
+    .fx-terminal .monaco-workbench .part.panel > .composite.title .composite-bar .action-item:hover {
+        translate: 0 -2px;
     }
 }
