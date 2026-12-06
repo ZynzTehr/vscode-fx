@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-module.exports = function fixture({ reduced = false, style = 'slide', crossfade = true, sweep = true, enabled = true } = {}) {
+module.exports = function fixture({ reduced = false, style = 'slide', crossfade = true, sweep = true, enabled = true, uriOnRoot = true } = {}) {
   let next = 0, clones = 0;
   const frames = new Map(), listeners = new Map(), observers = [], animations = [];
   class Node {
@@ -50,10 +50,12 @@ module.exports = function fixture({ reduced = false, style = 'slide', crossfade 
     const tab = tabs.appendChild(new Node('tab active'));
     const instance = group.appendChild(new Node('editor-instance'));
     const monaco = instance.appendChild(new Node('monaco-editor'));
-    const view = monaco.appendChild(new Node('overflow-guard')); view.setAttribute('data-uri', uri);
+    const view = monaco.appendChild(new Node('overflow-guard'));
+    const resource = uriOnRoot ? monaco : view;
+    resource.setAttribute('data-uri', uri);
     const lines = view.appendChild(new Node('view-lines')); lines.text = uri;
     const input = view.appendChild(new Node('', 'textarea')); input.setAttribute('id', 'editor-input');
-    return { group, tabs, tab, instance, monaco, view, lines, input };
+    return { group, tabs, tab, instance, monaco, view, lines, input, resource };
   }
   const initial = editor();
   const originalClone = Node.prototype.cloneNode;
@@ -79,7 +81,7 @@ module.exports = function fixture({ reduced = false, style = 'slide', crossfade 
   const dispatch = (type, target, extra = {}) => { for (const fn of listeners.get(type) || []) fn({ type, target, key: '', ...extra }); };
   function tab(e, active = false) { return e.tabs.appendChild(new Node(`tab${active ? ' active' : ''}`)); }
   function select(e, target) { for (const t of e.tabs.children) t.className = t === target ? 'tab active' : 'tab'; }
-  function change(e, uri) { e.view.setAttribute('data-uri', uri); e.lines.text = uri; notify(e.view); }
+  function change(e, uri) { e.resource.setAttribute('data-uri', uri); e.lines.text = uri; notify(e.resource); }
   run();
   return { Node, body, workbench, part, explorer, initial, editor, tab, select, change, notify, dispatch, flush, run, animations, sandbox, frames,
     clones: () => clones,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.1 - 2026-12-05
+
+- Fix file-opening transitions and tab crossfades on current VS Code versions,
+  where Monaco stores the file URI on the editor root.
+- Retain compatibility with older internal-view layouts and delayed viewport attachment.
+
 ## 1.6.0 - 2026-12-05
 
 - Add selectable slide-and-fade, crossfade, or subtle zoom when opening files.

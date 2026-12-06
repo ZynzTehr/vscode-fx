@@ -63,11 +63,23 @@ test('asynchronous file loading keeps the outgoing snapshot through a detached v
   f.dispatch('pointerdown', second); f.select(e, second);
   e.view.remove(); f.notify(e.monaco, 'childList', '', [], [e.view]);
   assert.equal(f.animations.length, 0);
-  e.view.setAttribute('data-uri', 'file:///two.ts'); e.lines.text = 'two.ts';
+  e.resource.setAttribute('data-uri', 'file:///two.ts'); e.lines.text = 'two.ts';
+  f.notify(e.resource, 'attributes', 'data-uri');
+  assert.equal(f.animations.length, 0, 'wait for a paintable viewport after the URI updates');
   e.monaco.appendChild(e.view); f.notify(e.monaco, 'childList', '', [e.view]);
   assert.ok(f.layers().some(n => n.textContent.includes('one.ts')));
   assert.ok(!f.active().some(a => a.node === e.view), 'existing tab still crossfades');
   f.dispose();
+});
+
+test('file identity works on both the live Monaco root and older internal-view layouts', () => {
+  for (const uriOnRoot of [true, false]) {
+    const f = fixture({ uriOnRoot }), e = f.initial;
+    f.dispatch('pointerdown', f.explorer); f.change(e, 'file:///two.ts');
+    assert.ok(f.active().some(a => a.node === e.view), `URI on root: ${uriOnRoot}`);
+    assert.ok(f.layers().some(n => n.textContent.includes('one.ts')));
+    f.dispose();
+  }
 });
 
 test('a new inactive tab arriving before selection and code still uses the opening style', () => {

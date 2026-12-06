@@ -36,13 +36,16 @@
         // Only ordinary text editors: never animate embedded apps, diff panes, or terminals.
         for (const editor of group.querySelectorAll('.monaco-editor')) {
             if (editor.closest('.monaco-diff-editor, .side-by-side-editor')) continue;
-            const view = editor.querySelector('[data-uri]');
-            const key = view?.getAttribute('data-uri');
+            // VS Code versions put the URI on either the editor itself or its
+            // internal view. querySelector does not include the editor root.
+            const resource = editor.hasAttribute('data-uri') ? editor : editor.querySelector('[data-uri]');
+            const key = resource?.getAttribute('data-uri');
+            const view = resource === editor ? editor.querySelector('.overflow-guard') : resource;
             if (key && rect(view)) return { view, key };
         }
         return null;
     }
-    function snapshot(view) {
+    function snapshot(view, key) {
         const r = rect(view);
         if (!r) return null;
         const clone = view.cloneNode(true);
@@ -62,7 +65,7 @@
             [node, originals[i]?.scrollLeft || 0, originals[i]?.scrollTop || 0]);
         const editor = view.closest('.monaco-editor');
         const style = getComputedStyle(view);
-        return { clone, r, scrolls, key: view.getAttribute('data-uri'),
+        return { clone, r, scrolls, key,
             editorClass: editor.className, editorStyle: editor.style.cssText,
             font: style.font, color: style.color };
     }
@@ -165,7 +168,7 @@
             if (record.type === 'attributes' && !['data-uri', 'class', 'aria-selected', 'data-resource-name'].includes(record.attributeName)) continue;
             if (record.type === 'childList' && target.closest('.monaco-editor') &&
                 ![...record.addedNodes, ...record.removedNodes].some(node => node instanceof Element &&
-                    (node.hasAttribute('data-uri') || node.querySelector('[data-uri]')))) continue;
+                    (node.hasAttribute('data-uri') || node.matches('.overflow-guard') || node.querySelector('[data-uri]')))) continue;
             schedule();
         }
     }
@@ -183,7 +186,7 @@
         clear();
         if (enabled()) for (const [group, state] of groups) {
             const next = current(group);
-            state.saved = next?.key === state.key ? snapshot(next.view) : null;
+            state.saved = next?.key === state.key ? snapshot(next.view, next.key) : null;
             const tab = event.target.closest('.tab');
             const key = event.key?.toLowerCase();
             const tabShortcut = event.type === 'keydown' && (event.ctrlKey || event.metaKey) &&
