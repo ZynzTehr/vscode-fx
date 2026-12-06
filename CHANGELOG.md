@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 - 2026-12-05
+
+- Add selectable slide-and-fade, crossfade, or subtle zoom when opening files.
+- Crossfade between already-open file tabs, independently of the opening style.
+- Add an optional faint editor accent sweep and a shared 200 ms duration control.
+- Keep typing, clicking, scrolling, reduced motion, and high contrast responsive;
+  prevent file transitions from stacking on editor split animations.
+
 ## 1.5.0 - 2026-12-05
 
 - Add Explorer folder, row, and keyboard-focus animations.

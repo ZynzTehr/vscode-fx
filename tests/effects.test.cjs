@@ -145,6 +145,11 @@ test('generated motion is included once by default, honors feature toggles and s
   assert.ok(full['fx.js'].includes('"fx-terminal-motion"'));
   assert.ok(full['fx.js'].includes('"fx-workspace-motion"'));
   assert.match(full['fx.css'], /--fx-workbench-duration: 390ms/);
+  assert.match(full['fx.css'], /--fx-editor-duration: 300ms/);
+  assert.equal(full['fx.js'].split('VS Code FX — file opening and open-tab crossfades.').length - 1, 1);
+  assert.ok(full['fx.js'].includes('"fx-editor-open-slide"'));
+  assert.ok(full['fx.js'].includes('"fx-editor-crossfade"'));
+  assert.ok(full['fx.js'].includes('"fx-editor-sweep"'));
   new vm.Script(full['fx.js']); // Catch concatenation/parsing errors in the actual generated payload.
   const disabled = generate({ 'terminal.motion': false, 'terminal.activity': false, 'workspaceMotion.enabled': false });
   assert.ok(!disabled['fx.js'].includes('__vscodeFXWorkbench'));
@@ -154,6 +159,14 @@ test('generated motion is included once by default, honors feature toggles and s
   assert.ok(!activity['fx.js'].includes('__vscodeFXWorkbench'));
   assert.ok(activity['fx.css'].includes('.fx-terminal-activity-light'));
   assert.deepEqual(generate({ enabled: false }), { 'fx.css': '', 'fx.js': '' });
+  const noEditors = generate({ 'editorTransitions.enabled': false });
+  assert.ok(!noEditors['fx.js'].includes('__vscodeFXEditorTransitions'));
+  assert.ok(!noEditors['fx.css'].includes('.fx-editor-transition-layer'));
+  const editorOptions = generate({ 'editorTransitions.openStyle': 'zoom', 'editorTransitions.tabCrossfade': false, 'editorTransitions.accentSweep': false, 'editorTransitions.duration': 180 });
+  assert.ok(editorOptions['fx.js'].includes('"fx-editor-open-zoom"'));
+  assert.ok(!editorOptions['fx.js'].includes('"fx-editor-crossfade"'));
+  assert.ok(!editorOptions['fx.js'].includes('"fx-editor-sweep"'));
+  assert.match(editorOptions['fx.css'], /--fx-editor-duration: 180ms/);
 });
 
 class Element {

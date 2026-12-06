@@ -54,6 +54,7 @@ export function generateCSS(context: vscode.ExtensionContext): { cssPath: string
   css += `  --fx-dim-duration: ${durations.focusDimming}ms;\n`;
   css += `  --fx-explorer-duration: ${Math.round((config.get<number>("explorer.duration") || 220) * speedMultiplier)}ms;\n`;
   css += `  --fx-workbench-duration: ${Math.round((config.get<number>("workspaceMotion.duration") || 260) * speedMultiplier)}ms;\n`;
+  css += `  --fx-editor-duration: ${Math.round((config.get<number>("editorTransitions.duration") ?? 200) * speedMultiplier)}ms;\n`;
 
   // Glow intensity
   const glowIntensity = config.get<string>("glow.intensity") || "normal";
@@ -109,6 +110,10 @@ export function generateCSS(context: vscode.ExtensionContext): { cssPath: string
   // === Tabs ===
   if (config.get<boolean>("tabs.enabled")) {
     css += readAnimFile(animDir, "tabs.css");
+  }
+
+  if (config.get<boolean>("editorTransitions.enabled")) {
+    css += readAnimFile(animDir, "editorTransitions.css");
   }
 
   // === Command Palette ===
@@ -191,6 +196,10 @@ export function generateCSS(context: vscode.ExtensionContext): { cssPath: string
   }
 
   // === Explorer JS ===
+  if (config.get<boolean>("editorTransitions.enabled")) {
+    js += readAnimFile(animDir, "editorTransitions.js");
+  }
+
   if (config.get<boolean>("explorer.enabled")) {
     js += readAnimFile(animDir, "explorer.js");
   }
@@ -277,6 +286,15 @@ export function getBodyClasses(config: vscode.WorkspaceConfiguration): string[] 
   if (config.get<boolean>("commandPalette.enabled")) {
     const style = config.get<string>("commandPalette.style") || "fade";
     classes.push(`fx-palette-${style}`);
+  }
+
+  // File-opening motion and tab switching use separate controls.
+  if (config.get<boolean>("editorTransitions.enabled")) {
+    classes.push("fx-editor-transitions");
+    const style = config.get<string>("editorTransitions.openStyle") || "slide";
+    classes.push(`fx-editor-open-${style}`);
+    if (config.get<boolean>("editorTransitions.tabCrossfade")) classes.push("fx-editor-crossfade");
+    if (config.get<boolean>("editorTransitions.accentSweep")) classes.push("fx-editor-sweep");
   }
 
   // Focus Dimming

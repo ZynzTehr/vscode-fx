@@ -1,0 +1,28 @@
+/* File transitions decorate the code viewport without changing editor layout. */
+.fx-editor-transition-layer {
+    position: fixed !important;
+    pointer-events: none !important;
+    user-select: none !important;
+    overflow: hidden !important;
+    contain: strict;
+    box-sizing: border-box !important;
+    z-index: 10000;
+}
+.fx-editor-transition-layer * {
+    pointer-events: none !important;
+    user-select: none !important;
+    animation: none !important;
+    transition: none !important;
+    caret-color: transparent !important;
+}
+.fx-editor-accent-sweep {
+    height: 2px !important;
+    background: linear-gradient(90deg, transparent, var(--fx-accent), transparent);
+    background-repeat: no-repeat;
+    background-size: 35% 100%;
+    box-shadow: 0 1px 7px color-mix(in srgb, var(--fx-accent) 18%, transparent);
+}
+.fx-editor-transition-layer.hc-black, .fx-editor-transition-layer.hc-light { display: none !important; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .fx-editor-transition-layer { display: none !important; }
+}

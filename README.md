@@ -79,6 +79,8 @@ demo](demo/RECORDING.md).
 | Where you work | What VS Code FX adds |
 | --- | --- |
 | **Editor** | Active-line and syntax glow, cursor styles, click ripples, and optional typing particles. |
+| **Opening files** | A soft slide and fade in the code area, with optional crossfade or subtle zoom styles and a faint accent sweep. |
+| **Switching file tabs** | A crossfade between the previous file and the next, without stacking slide or zoom motion. |
 | **Tabs and splits** | Hover lift, animated accent lines, and opening/closing motion for editor groups. |
 | **Explorer** | Folder expansion and collapse motion, row transitions, and a glow that follows keyboard focus. |
 | **Terminal** | Session crossfades, split transitions, title fades, focus sweeps, and small typing/paste/new-line cues. |
@@ -136,6 +138,11 @@ include Synthwave, Cyberpunk, Ocean, Minimal, Ember, and Aurora.
 | `vscodeFX.animationSpeed` | `normal` | Choose `slow`, `normal`, or `fast`. |
 | `vscodeFX.glow.intensity` | `normal` | Choose `subtle`, `normal`, or `intense`. |
 | `vscodeFX.uiPolish.accentColor` | `""` | Follow the theme or set a custom color. |
+| `vscodeFX.editorTransitions.enabled` | `true` | File-opening and tab-switch transitions in the code area. |
+| `vscodeFX.editorTransitions.openStyle` | `slide` | Choose `slide`, `fade`, `zoom`, or `none` for new files. |
+| `vscodeFX.editorTransitions.tabCrossfade` | `true` | Crossfade when switching between already-open file tabs. |
+| `vscodeFX.editorTransitions.accentSweep` | `true` | Add a faint accent light along the editor's top edge. |
+| `vscodeFX.editorTransitions.duration` | `200` | Shared transition duration in milliseconds, scaled by Animation Speed. |
 | `vscodeFX.explorer.enabled` | `true` | Explorer folder, row, and focus motion. |
 | `vscodeFX.terminal.motion` | `true` | Terminal sessions, splits, titles, focus, and completion cues. |
 | `vscodeFX.terminal.activity` | `true` | Typing, paste, new-line, and output activity lights. |
@@ -146,6 +153,11 @@ Cursor styles, tab styles, individual durations, focus dimming, and other
 controls are available in the extension's settings. Effects use CSS plus
 renderer scripts; their cost depends on which features you enable and your
 workspace. You can turn individual systems off.
+
+File transitions apply to ordinary text editors. Typing, clicking in the code,
+or scrolling ends the transition immediately. Reduced motion and high contrast
+disable it; diff editors, embedded extension panels, and editor split changes
+keep their existing behavior.
 
 ## Useful commands
 

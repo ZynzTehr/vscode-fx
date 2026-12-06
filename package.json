@@ -2,7 +2,7 @@
   "name": "vscode-fx",
   "displayName": "VS Code FX",
   "description": "Premium animations, neon glows, ripple effects, and smooth motion for VS Code: theme-aware and fully customizable",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/ZynzTehr/vscode-fx.git"
@@ -246,6 +246,50 @@
           "description": "Tab animation style",
           "order": 61
         },
+        "vscodeFX.editorTransitions.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Animate the code area when opening files or switching between open tabs",
+          "order": 62
+        },
+        "vscodeFX.editorTransitions.openStyle": {
+          "type": "string",
+          "enum": [
+            "slide",
+            "fade",
+            "zoom",
+            "none"
+          ],
+          "enumDescriptions": [
+            "A soft upward slide with a fade",
+            "Crossfade from the previous file",
+            "A subtle zoom with a fade",
+            "No main transition when opening a file"
+          ],
+          "default": "slide",
+          "description": "Transition when a new file opens, including Explorer previews",
+          "order": 63
+        },
+        "vscodeFX.editorTransitions.tabCrossfade": {
+          "type": "boolean",
+          "default": true,
+          "description": "Crossfade when switching between already-open file tabs, independently of the file-opening style",
+          "order": 64
+        },
+        "vscodeFX.editorTransitions.accentSweep": {
+          "type": "boolean",
+          "default": true,
+          "description": "A faint accent light along the editor's top edge when the displayed file changes",
+          "order": 65
+        },
+        "vscodeFX.editorTransitions.duration": {
+          "type": "number",
+          "default": 200,
+          "minimum": 80,
+          "maximum": 500,
+          "description": "Shared duration for file opening, tab crossfade, and the accent sweep, scaled by Animation Speed",
+          "order": 66
+        },
         "vscodeFX.commandPalette.enabled": {
           "type": "boolean",
           "default": true,
@@ -421,7 +465,15 @@
         },
         "vscodeFX.preset": {
           "type": "string",
-          "enum": ["none", "synthwave", "cyberpunk", "ocean", "minimal", "ember", "aurora"],
+          "enum": [
+            "none",
+            "synthwave",
+            "cyberpunk",
+            "ocean",
+            "minimal",
+            "ember",
+            "aurora"
+          ],
           "enumDescriptions": [
             "No preset — use manual settings",
             "Hot pink and electric cyan with heavy neon glow",
