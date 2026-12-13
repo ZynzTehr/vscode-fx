@@ -22,7 +22,8 @@
   "readme": "README.md",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
-    "vscode": "^1.74.0"
+    "vscode": "^1.74.0",
+    "node": ">=22"
   },
   "categories": [
     "Themes",
@@ -560,6 +561,7 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.cjs",
+    "typecheck": "tsc --noEmit",
     "demo:prepare": "node scripts/prepare-demo.cjs",
     "demo:open": "node scripts/prepare-demo.cjs --launch",
     "vscode:prepublish": "npm run package",
@@ -571,10 +573,10 @@
   },
   "devDependencies": {
     "@types/vscode": "^1.74.0",
-    "@vscode/vsce": "latest",
+    "@vscode/vsce": "^4.0.0",
     "ts-loader": "^9.6.2",
     "typescript": "^5.9.3",
-    "webpack": "latest",
-    "webpack-cli": "latest"
+    "webpack": "^5.111.1",
+    "webpack-cli": "^7.2.3"
   }
 }
