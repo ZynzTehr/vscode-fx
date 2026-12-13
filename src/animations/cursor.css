@@ -5,6 +5,11 @@
     transition: all var(--fx-cursor-duration, 200ms) cubic-bezier(.2, .8, .2, 1) !important;
 }
 
+/* Fluid smear cursor — caret snaps crisply while the canvas smear catches up */
+.fx-cursor-smear .monaco-editor .cursor {
+    box-shadow: 0 0 8px color-mix(in srgb, var(--fx-accent) 65%, transparent) !important;
+}
+
 /* Trail cursor — leaves a fading after-image */
 .fx-cursor-trail .monaco-editor .cursor {
     transition: all var(--fx-cursor-trail-duration, 350ms) cubic-bezier(.1, .9, .2, 1) !important;

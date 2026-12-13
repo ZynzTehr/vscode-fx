@@ -116,6 +116,7 @@ export class WorkbenchRuntime implements RuntimeHandle {
   getAccentColor(scope?: Element | null): string {
     const target = scope || this.workbench || document.body || document.documentElement;
     return (
+      this.getCssVar("--fx-accent-resolved", "", target) ||
       this.getCssVar("--fx-accent", "", target) ||
       this.getCssVar("--vscode-focusBorder", "", target) ||
       this.getCssVar("--vscode-editorCursor-foreground", "", target) ||
@@ -123,10 +124,10 @@ export class WorkbenchRuntime implements RuntimeHandle {
     );
   }
 
-  getRect(node: Element | null | undefined): RectBox | null {
+  getRect(node: Element | null | undefined, minSize = 1): RectBox | null {
     if (!node?.isConnected) return null;
     const r = node.getBoundingClientRect();
-    if (r.width <= 1 || r.height <= 1) return null;
+    if (r.width <= minSize || r.height <= minSize) return null;
     return {
       left: r.left,
       top: r.top,

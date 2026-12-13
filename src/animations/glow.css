@@ -3,7 +3,7 @@
    Intensity and color are controlled via CSS custom properties. */
 
 /* Active line neon border and glow */
-.monaco-editor .view-overlays .current-line {
+.fx-active-line-glow .monaco-editor .view-overlays .current-line {
     box-shadow: inset 0 0 var(--fx-glow-spread, 8px) var(--fx-glow-inner, rgba(29, 169, 234, 0.4)),
                 0 0 var(--fx-glow-outer-spread, 12px) var(--fx-glow-outer, rgba(29, 169, 234, 0.2)) !important;
     border: 1px solid var(--fx-glow-border, rgba(29, 169, 234, 0.6)) !important;

@@ -1,13 +1,20 @@
 import { mountComboCounter } from "./modules/comboCounter";
 import { mountCursorRipple } from "./modules/cursorRipple";
+import { mountCursorSmear } from "./modules/cursorSmear";
 import { mountCursorTrail } from "./modules/cursorTrail";
 import { mountEditorTransitions } from "./modules/editorTransitions";
 import { mountExplorer } from "./modules/explorer";
 import { mountMinimapHeat } from "./modules/minimapHeat";
 import { mountParticles } from "./modules/particles";
 import { mountRipples } from "./modules/ripples";
+import { mountSidebarMotion } from "./modules/sidebarMotion";
+import { mountSmoothMode } from "./modules/smoothMode";
 import { mountSmoothPanels } from "./modules/smoothPanels";
+import { mountTabMotion } from "./modules/tabMotion";
 import { mountTerminalActivity } from "./modules/terminalActivity";
+import { mountTerminalTextMotion } from "./modules/terminalTextMotion";
+import { mountThemeAccent } from "./modules/themeAccent";
+import { mountWindowBlur } from "./modules/windowBlur";
 import { mountWorkbenchMotion } from "./modules/workbenchMotion";
 import { WorkbenchRuntime } from "./runtime";
 import { FxDisposable, RendererModuleId } from "./types";
@@ -20,12 +27,19 @@ const MODULE_REGISTRY: Record<RendererModuleId, ModuleMount> = {
   smoothPanels: mountSmoothPanels,
   workbenchMotion: mountWorkbenchMotion,
   terminalActivity: mountTerminalActivity,
+  tabMotion: mountTabMotion,
+  sidebarMotion: mountSidebarMotion,
   ripples: mountRipples,
+  cursorSmear: mountCursorSmear,
   cursorTrail: mountCursorTrail,
   particles: mountParticles,
   minimapHeat: mountMinimapHeat,
   comboCounter: mountComboCounter,
   cursorRipple: mountCursorRipple,
+  windowBlur: mountWindowBlur,
+  smoothMode: mountSmoothMode,
+  themeAccent: mountThemeAccent,
+  terminalTextMotion: mountTerminalTextMotion,
 };
 
 function startRuntime(): void {

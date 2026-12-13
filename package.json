@@ -2,7 +2,7 @@
   "name": "vscode-fx",
   "displayName": "VS Code FX",
   "description": "Premium animations, neon glows, ripple effects, and smooth motion for VS Code: theme-aware and fully customizable",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/ZynzTehr/vscode-fx.git"
@@ -20,7 +20,7 @@
   },
   "publisher": "VSCodeFX",
   "readme": "README.md",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.80.0",
     "node": ">=22"
@@ -85,11 +85,17 @@
         "vscodeFX.installMethod": {
           "type": "string",
           "enum": [
+            "Built-in",
             "Custom CSS and JS",
             "Apc Customize UI++"
           ],
-          "default": "Custom CSS and JS",
-          "description": "Which helper extension to use for CSS injection",
+          "enumDescriptions": [
+            "Direct CSP-safe workbench injection — no helper extension needed (recommended)",
+            "Inject via Custom CSS and JS Loader extension",
+            "Legacy — inject via Apc Customize UI++ extension"
+          ],
+          "default": "Built-in",
+          "description": "How VS Code FX injects its styles and renderer script",
           "order": 1,
           "scope": "application"
         },
@@ -120,15 +126,22 @@
         "vscodeFX.glow.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Neon glow on the active editor line",
+          "description": "Enable neon glow effects (active editor line and syntax tokens)",
           "order": 10,
+          "scope": "application"
+        },
+        "vscodeFX.glow.activeLine": {
+          "type": "boolean",
+          "default": true,
+          "description": "Neon glow border and shadow around the active editor line",
+          "order": 11,
           "scope": "application"
         },
         "vscodeFX.glow.syntaxTokens": {
           "type": "boolean",
           "default": true,
           "description": "Text-shadow glow on syntax-highlighted code tokens",
-          "order": 11,
+          "order": 12,
           "scope": "application"
         },
         "vscodeFX.glow.intensity": {
@@ -145,14 +158,14 @@
           ],
           "default": "normal",
           "description": "Glow brightness",
-          "order": 12,
+          "order": 13,
           "scope": "application"
         },
         "vscodeFX.glow.color": {
           "type": "string",
           "default": "",
           "description": "Custom glow color (hex). Leave empty to auto-detect from theme",
-          "order": 13,
+          "order": 14,
           "scope": "application"
         },
         "vscodeFX.ripples.enabled": {
@@ -208,23 +221,65 @@
           "type": "string",
           "enum": [
             "smooth",
+            "smear",
             "trail",
             "fade"
           ],
           "enumDescriptions": [
-            "Smooth ease-out cursor transitions",
-            "Cursor leaves a fading trail",
-            "Cursor fades between positions"
+            "Smooth ease-out cursor glide (default)",
+            "Fluid Neovide-style cursor smear",
+            "Cursor leaves fading ghost rectangles",
+            "Cursor pulses softly between positions"
           ],
           "default": "smooth",
-          "description": "Cursor animation style",
+          "description": "Cursor animation style (works best with VS Code's editor.cursorSmoothCaretAnimation set to off)",
           "order": 41,
+          "scope": "application"
+        },
+        "vscodeFX.cursor.smearShape": {
+          "type": "string",
+          "enum": [
+            "match",
+            "line",
+            "block"
+          ],
+          "enumDescriptions": [
+            "Match your active editor cursor width (default)",
+            "Slim line smear regardless of cursor style",
+            "Wide block smear regardless of cursor style"
+          ],
+          "default": "match",
+          "description": "Shape used when Cursor Style is set to smear",
+          "order": 45,
+          "scope": "application"
+        },
+        "vscodeFX.cursor.smearColor": {
+          "type": "string",
+          "default": "",
+          "description": "Custom color for the smear cursor style (hex/CSS color). Leave empty to follow accent/theme",
+          "order": 46,
+          "scope": "application"
+        },
+        "vscodeFX.cursor.smearTrailLength": {
+          "type": "number",
+          "default": 8,
+          "minimum": 1,
+          "maximum": 25,
+          "description": "Trail length for the glowing cursor trail (1 = snappy, 8 = balanced, 25 = long ribbon)",
+          "order": 47,
+          "scope": "application"
+        },
+        "vscodeFX.cursor.trail": {
+          "type": "boolean",
+          "default": true,
+          "description": "Render a glowing fluid comet trail behind the moving editor cursor (works alongside smooth, smear, or fade cursor styles)",
+          "order": 48,
           "scope": "application"
         },
         "vscodeFX.scrolling.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Smooth scrolling animation in the editor",
+          "description": "Smooth scrolling animation in the editor (may double-ease if editor.smoothScrolling is also enabled)",
           "order": 50,
           "scope": "application"
         },
@@ -239,8 +294,39 @@
             "Content fades in as you scroll"
           ],
           "default": "slide",
-          "description": "Scrolling animation style",
+          "description": "Editor scrolling animation style",
           "order": 51,
+          "scope": "application"
+        },
+        "vscodeFX.listScrolling.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Animate list rows entering view while scrolling lists (Explorer, Search, Command Palette, Extensions, Settings, Outline)",
+          "order": 52,
+          "scope": "application"
+        },
+        "vscodeFX.listScrolling.style": {
+          "type": "string",
+          "enum": [
+            "scale",
+            "slide",
+            "fade"
+          ],
+          "enumDescriptions": [
+            "Rows scale cleanly into view (default)",
+            "Rows slide in from the left",
+            "Rows fade into view"
+          ],
+          "default": "scale",
+          "description": "List-row scroll animation style",
+          "order": 53,
+          "scope": "application"
+        },
+        "vscodeFX.listScrolling.includeExplorer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Also apply list-row scroll animations inside the Explorer file tree (disable to let Explorer Motion own Explorer rows exclusively)",
+          "order": 54,
           "scope": "application"
         },
         "vscodeFX.tabs.enabled": {
@@ -255,12 +341,14 @@
           "enum": [
             "slide",
             "fade",
-            "scale"
+            "scale",
+            "flip"
           ],
           "enumDescriptions": [
             "Tabs slide in from the side",
             "Tabs fade in/out",
-            "Tabs scale up from zero"
+            "Tabs scale up into place",
+            "Tabs flip down in 3D"
           ],
           "default": "slide",
           "description": "Tab animation style",
@@ -340,6 +428,13 @@
           "order": 71,
           "scope": "application"
         },
+        "vscodeFX.popups.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Animate context menus, dropdowns, autocomplete popups, hover tooltips, Find widget, and Peek views",
+          "order": 72,
+          "scope": "application"
+        },
         "vscodeFX.focusDimming.enabled": {
           "type": "boolean",
           "default": false,
@@ -361,16 +456,41 @@
           "enum": [
             "Window",
             "Column",
-            "Full Window"
+            "Full Window",
+            "Editor Focus",
+            "Everything But Editor",
+            "Everything But Terminal",
+            "Everything But Editor and Terminal"
           ],
           "enumDescriptions": [
-            "Dim only the unfocused editor group",
+            "Dim only unfocused editor groups",
             "Dim unfocused columns",
-            "Dim everything except the focused element"
+            "Dim everything except the focused workbench part",
+            "Gently dim sidebar and bottom panel while coding in the editor",
+            "Dim all workbench parts except the editor",
+            "Dim all workbench parts except the terminal panel",
+            "Dim chrome and sidebars while keeping both editor and terminal bright"
           ],
           "default": "Window",
           "description": "What to dim when focus changes",
           "order": 82,
+          "scope": "application"
+        },
+        "vscodeFX.focusDimming.trigger": {
+          "type": "string",
+          "enum": [
+            "pane",
+            "windowBlur",
+            "both"
+          ],
+          "enumDescriptions": [
+            "Dim unfocused panes while working inside VS Code (default)",
+            "Dim only when the VS Code OS window loses focus",
+            "Dim unfocused panes inside VS Code and also dim on OS window blur"
+          ],
+          "default": "pane",
+          "description": "When focus dimming activates",
+          "order": 84,
           "scope": "application"
         },
         "vscodeFX.activeIndent.enabled": {
@@ -572,6 +692,50 @@
           "order": 110,
           "scope": "application"
         },
+        "vscodeFX.sidebarMotion.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Animate sidebar view switches (Explorer, Search, Git, Extensions) and collapsible accordion sections",
+          "order": 111,
+          "scope": "application"
+        },
+        "vscodeFX.smoothMode.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Smooth layout transitions on split views, sidebars, bottom panel, editor splits, and accordion panes (auto-pauses while dragging sash dividers)",
+          "order": 112,
+          "scope": "application"
+        },
+        "vscodeFX.smoothMode.duration": {
+          "type": "number",
+          "default": 200,
+          "minimum": 50,
+          "maximum": 1000,
+          "description": "Smooth Mode layout transition duration in milliseconds, scaled by Animation Speed",
+          "order": 113,
+          "scope": "application"
+        },
+        "vscodeFX.terminal.textMotion": {
+          "type": "boolean",
+          "default": true,
+          "description": "Animate terminal console text: auto-detects DOM rows (per-line scroll & output animations when terminal.integrated.gpuAcceleration is off) and uses WebGL scroll glide + row reveal sweeps when GPU acceleration is on",
+          "order": 114,
+          "scope": "application"
+        },
+        "vscodeFX.terminal.textGlow": {
+          "type": "boolean",
+          "default": true,
+          "description": "Subtle neon text-shadow glow on terminal console text when VS Code's DOM terminal renderer is active (terminal.integrated.gpuAcceleration: off)",
+          "order": 115,
+          "scope": "application"
+        },
+        "vscodeFX.terminal.cursorTrail": {
+          "type": "boolean",
+          "default": true,
+          "description": "Glowing comet cursor trail inside the integrated terminal (works in both WebGL and DOM renderers)",
+          "order": 116,
+          "scope": "application"
+        },
         "vscodeFX.bracketGlow.enabled": {
           "type": "boolean",
           "default": true,
@@ -598,6 +762,28 @@
           "default": false,
           "description": "Minimap glows warmer in recently edited areas (experimental)",
           "order": 94,
+          "scope": "application"
+        },
+        "vscodeFX.activeListItem.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Scale or indent motion on focused, selected, or hovered list items across Explorer and workbench lists",
+          "order": 95,
+          "scope": "application"
+        },
+        "vscodeFX.activeListItem.style": {
+          "type": "string",
+          "enum": [
+            "scale",
+            "indent"
+          ],
+          "enumDescriptions": [
+            "Active row content scales gently from the left edge (default)",
+            "Active row content indents subtly to the right"
+          ],
+          "default": "scale",
+          "description": "Active list item animation style",
+          "order": 96,
           "scope": "application"
         },
         "vscodeFX.comboCounter.enabled": {
@@ -627,7 +813,8 @@
     "watch": "webpack --watch",
     "package": "webpack --mode production --devtool hidden-source-map",
     "vsce:package": "vsce package",
-    "vsce:publish": "vsce publish"
+    "vsce:publish": "vsce publish",
+    "ovsx:publish": "npx --yes ovsx publish"
   },
   "devDependencies": {
     "@types/vscode": "^1.74.0",

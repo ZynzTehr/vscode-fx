@@ -4,6 +4,70 @@ export interface HslColor {
   l: number;
 }
 
+export interface RgbaColor {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
+
+function parseAlpha(raw: string | undefined): number {
+  if (!raw) return 1;
+  const trimmed = raw.trim();
+  if (trimmed.endsWith("%")) {
+    const pct = parseFloat(trimmed);
+    return Number.isFinite(pct) ? Math.max(0, Math.min(1, pct / 100)) : 1;
+  }
+  const num = parseFloat(trimmed);
+  return Number.isFinite(num) ? Math.max(0, Math.min(1, num)) : 1;
+}
+
+/**
+ * Parse `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`, `rgb(...)`, `rgba(...)`, or
+ * `transparent` into RGBA channels (0-255, alpha 0-1). Returns null if unrecognized.
+ */
+export function parseCssColorToRgba(raw: string): RgbaColor | null {
+  const value = raw.trim();
+  if (!value) return null;
+  if (value.toLowerCase() === "transparent") {
+    return { r: 0, g: 0, b: 0, a: 0 };
+  }
+
+  if (value.startsWith("#")) {
+    const hex = value.slice(1);
+    if (!/^[0-9a-fA-F]+$/.test(hex)) return null;
+    if (hex.length === 3 || hex.length === 4) {
+      const r = parseInt(hex[0] + hex[0], 16);
+      const g = parseInt(hex[1] + hex[1], 16);
+      const b = parseInt(hex[2] + hex[2], 16);
+      const a = hex.length === 4 ? parseInt(hex[3] + hex[3], 16) / 255 : 1;
+      return { r, g, b, a };
+    }
+    if (hex.length === 6 || hex.length === 8) {
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      const a = hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1;
+      return { r, g, b, a };
+    }
+    return null;
+  }
+
+  const rgbMatch = value.match(
+    /^rgba?\(\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/i
+  );
+  if (rgbMatch) {
+    return {
+      r: Math.max(0, Math.min(255, Math.round(Number(rgbMatch[1])))),
+      g: Math.max(0, Math.min(255, Math.round(Number(rgbMatch[2])))),
+      b: Math.max(0, Math.min(255, Math.round(Number(rgbMatch[3])))),
+      a: parseAlpha(rgbMatch[4]),
+    };
+  }
+
+  return null;
+}
+
 function rgbToHsl(r: number, g: number, b: number): HslColor {
   const rn = Math.max(0, Math.min(255, r)) / 255;
   const gn = Math.max(0, Math.min(255, g)) / 255;

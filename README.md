@@ -33,8 +33,8 @@
   </a>
   <a href="LICENSE">
     <img
-      src="https://img.shields.io/badge/License-Proprietary-a78bfa?style=for-the-badge"
-      alt="Proprietary license — all rights reserved"
+      src="https://img.shields.io/badge/License-MIT-a78bfa?style=for-the-badge"
+      alt="MIT License"
     />
   </a>
 </p>
@@ -78,14 +78,15 @@ demo](demo/RECORDING.md).
 
 | Where you work | What VS Code FX adds |
 | --- | --- |
-| **Editor** | Active-line and syntax glow, cursor styles, click ripples, and optional typing particles. |
+| **Editor** | Independent active-line and syntax glow, smooth cursor glide (plus optional Neovide-style smear, trail, or fade), click ripples, and optional typing particles. |
 | **Opening files** | A soft slide and fade in the code area, with optional crossfade or subtle zoom styles and a faint accent sweep. |
 | **Switching file tabs** | A crossfade between the previous file and the next, without stacking slide or zoom motion. |
-| **Tabs and splits** | Hover lift, animated accent lines, and opening/closing motion for editor groups. |
-| **Explorer** | Folder expansion and collapse motion, row transitions, and a glow that follows keyboard focus. |
-| **Terminal** | Session crossfades, split transitions, title fades, focus sweeps, and small typing/paste/new-line cues. |
+| **Tabs and splits** | Hover lift, animated accent lines, slide/fade/scale/3D flip entrances, FLIP tab sliding on open/close, and opening/closing motion for editor groups. |
+| **Menus & overlays** | Smooth entrances for context menus, IntelliSense autocomplete, hover tooltips, Find/Replace, Peek views, and the command palette. |
+| **Sidebar & Explorer** | Smooth Mode layout transitions (auto-paused during sash drag), view-switch and accordion transitions, list-row scroll (including Output panel logs) and active-item motion, folder expansion/collapse motion, and a keyboard focus beam. |
+| **Terminal** | Session crossfades, split transitions, title fades, focus sweeps, glowing terminal cursor trail, smooth scroll glide, row reveal sweeps, and per-line DOM animations. |
 | **Busy terminal output** | A restrained activity light, so installation logs and server output stay stationary and readable. |
-| **Navigation** | Breadcrumb transitions, a pulse on the selected Find match, and command-palette entrance styles. |
+| **Navigation** | Breadcrumb transitions, a pulse on the selected Find match, and pane or OS window-blur focus dimming modes. |
 
 Terminal command completion can glow in a status color when shell integration
 provides an exit code. Terminal activity pauses during text selection,
@@ -97,24 +98,28 @@ keep decorative effects optional.
 1. [Install VS Code
    FX](https://marketplace.visualstudio.com/items?itemName=VSCodeFX.vscode-fx)
    in **VS Code desktop**.
-2. Choose **Custom CSS and JS Loader** when prompted, or use your existing
-   compatible helper.
-3. Run **VS Code FX: Install / Reload Effects** from the Command Palette.
-4. Reload when prompted, then choose your accent, glow intensity, and motion
-   speed in **Settings → VS Code FX**.
+2. Click **Reload** when prompted — VS Code FX injects its styles and renderer
+   script directly without a separate helper extension, keeping VS Code's
+   Content-Security-Policy intact.
+3. Tune your accent, glow intensity, and motion speed in **Settings → VS Code
+   FX**.
 
-**A helper is required.** VS Code FX generates CSS and JavaScript; the helper
-applies them to the desktop workbench. It is more than a color theme.
+**Direct injection by default (helpers optional).** VS Code FX patches the
+desktop workbench HTML directly and re-applies automatically after VS Code
+updates. If VS Code shows an installation-integrity banner after reloading,
+click its gear icon and choose **Don't Show Again**.
+
+If you prefer a third-party loader, switch **VS Code FX: Install Method** to:
 
 | Helper | Extension ID |
 | --- | --- |
 | [Custom CSS and JS Loader](https://marketplace.visualstudio.com/items?itemName=be5invis.vscode-custom-css) | `be5invis.vscode-custom-css` |
-| [Apc Customize UI++](https://marketplace.visualstudio.com/items?itemName=drcika.apc-extension) | `drcika.apc-extension` |
+| [Apc Customize UI++](https://marketplace.visualstudio.com/items?itemName=drcika.apc-extension) (legacy) | `drcika.apc-extension` |
 
-Helper compatibility depends on your VS Code version. The loader needs
-permission to modify the installation, and VS Code updates may require applying
-the effects again. Custom injection can trigger VS Code's installation-integrity
-notice; the helper's documentation explains its behavior.
+Modifying the workbench requires write permission to VS Code's installation
+directory (on Linux/Windows, VS Code FX shows the exact fix or lets you fall
+back to Custom CSS). Disabling or uninstalling restores `workbench.html`
+cleanly.
 
 ## Choose your mood
 
@@ -143,6 +148,13 @@ include Synthwave, Cyberpunk, Ocean, Minimal, Ember, and Aurora.
 | `vscodeFX.editorTransitions.tabCrossfade` | `true` | Crossfade when switching between already-open file tabs. |
 | `vscodeFX.editorTransitions.accentSweep` | `true` | Add a faint accent light along the editor's top edge. |
 | `vscodeFX.editorTransitions.duration` | `200` | Shared transition duration in milliseconds, scaled by Animation Speed. |
+| `vscodeFX.cursor.style` | `smooth` | Choose `smooth`, `smear`, `trail`, or `fade`. |
+| `vscodeFX.cursor.trail` | `true` | Glowing fluid comet trail behind the moving editor cursor. |
+| `vscodeFX.listScrolling.enabled` | `true` | Animate list rows entering view while scrolling lists. |
+| `vscodeFX.activeListItem.enabled` | `true` | Scale or indent motion on active list items. |
+| `vscodeFX.smoothMode.enabled` | `true` | Smooth layout transitions on split views, sidebars, and panels. |
+| `vscodeFX.popups.enabled` | `true` | Animate context menus, autocomplete, hovers, Find, and Peek views. |
+| `vscodeFX.sidebarMotion.enabled` | `true` | Animate sidebar view switches and expanding accordion sections. |
 | `vscodeFX.explorer.enabled` | `true` | Explorer folder, row, and focus motion. |
 | `vscodeFX.terminal.motion` | `true` | Terminal sessions, splits, titles, focus, and completion cues. |
 | `vscodeFX.terminal.activity` | `true` | Typing, paste, new-line, and output activity lights. |
@@ -213,10 +225,4 @@ full editor theme or icon pack.
 
 ## License
 
-Copyright © 2024–2026 ZynzTehr. All rights reserved.
-
-You may install and use official VS Code FX releases. Copying or modifying the
-code, using it in another project, or redistributing it requires prior written
-permission. See the [proprietary license](LICENSE) for the full terms.
-
-Earlier license grants and third-party licenses remain unchanged.
+MIT — Copyright © 2024–2026 ZynzTehr. See [LICENSE](LICENSE) for full terms.

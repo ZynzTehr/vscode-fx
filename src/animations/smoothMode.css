@@ -1,0 +1,21 @@
+/* VS Code FX — Smooth Mode (Layout Transitions)
+   Smoothly transitions top-level workbench grid splits (sidebars, bottom panel,
+   editor splits) and sidebar accordion panes when opening, closing, or switching
+   layouts. Excludes inner split views inside .part.panel so terminal tab layout
+   switches synchronously without colliding with panel title actions.
+   Automatically paused while dragging a `.monaco-sash` divider. */
+
+@media (prefers-reduced-motion: no-preference) {
+    .fx-smooth-mode:not(.fx-sash-dragging) .monaco-workbench .monaco-grid-view .monaco-split-view2 .split-view-container > .split-view-view:not(.part.panel *),
+    .fx-smooth-mode:not(.fx-sash-dragging) .monaco-workbench .monaco-grid-view .monaco-split-view2 > .sash-container > .monaco-sash:not(.part.panel *) {
+        transition-property: top, left, width, height !important;
+        transition-duration: var(--fx-smooth-mode-duration, 200ms) !important;
+        transition-timing-function: cubic-bezier(.2, .8, .2, 1) !important;
+    }
+
+    /* Smooth accordion body sizing inside sidebars */
+    .fx-smooth-mode:not(.fx-sash-dragging) .monaco-workbench .pane > .pane-body {
+        transition: height var(--fx-smooth-mode-duration, 200ms) cubic-bezier(.2, .8, .2, 1),
+            opacity var(--fx-smooth-mode-duration, 200ms) ease;
+    }
+}

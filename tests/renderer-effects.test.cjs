@@ -30,6 +30,9 @@ test('multiple observer-backed modules share ONE single workbench MutationObserv
     'smoothPanels',
     'workbenchMotion',
     'terminalActivity',
+    'tabMotion',
+    'sidebarMotion',
+    'cursorSmear',
     'cursorTrail',
   ]);
   assert.equal(env.workbenchObserverCount(), 1);
@@ -49,10 +52,12 @@ test('particles follow the typing editor, handle rgba/8-digit hex without NaN, a
 
   env.runRenderer(['particles']);
 
+  // 1px line cursor (e.g. editor.cursorWidth: 1) must still emit particles
+  first.cursor.rect.width = 1;
   env.dispatch('keydown', first.input, { key: 'a' });
   let particles = env.body.querySelectorAll('.fx-particle');
   assert.equal(particles.length, 5);
-  assert.equal(particles[0].style.left, '101px');
+  assert.equal(particles[0].style.left, '100.5px');
   assert.ok(!particles[0].style.background.includes('NaN'), `got ${particles[0].style.background}`);
 
   env.finish();
@@ -88,18 +93,24 @@ test('cursorTrail has zero idle rAF polling, tracks split editors independently,
   // No idle rAF scheduled at startup!
   assert.equal(env.frames.size, 0);
 
-  // Move cursor in second split pane only
+  // Move cursor in second split pane only — samples during glide window then stops idle rAF
   env.dispatch('keydown', second.input, { key: 'a' });
   env.flush();
   assert.equal(env.body.querySelectorAll('.fx-cursor-trail-ghost').length, 0, 'first sample establishes baseline');
-  assert.equal(env.frames.size, 0, 'no continuous polling after flush');
 
+  // Cursor glides across multiple frames -> leaves multiple fading ghosts
   second.cursor.rect.left = 612;
-  env.dispatch('keydown', second.input, { key: 'b' });
-  env.flush();
+  env.tick(16);
+  second.cursor.rect.left = 630;
+  env.tick(16);
   const ghosts = env.body.querySelectorAll('.fx-cursor-trail-ghost');
-  assert.equal(ghosts.length, 1);
+  assert.equal(ghosts.length, 2);
   assert.equal(ghosts[0].style.left, '600px');
+  assert.equal(ghosts[1].style.left, '612px');
+
+  // After glide window settles, rAF loop stops completely (zero idle polling)
+  env.tick(500);
+  assert.equal(env.frames.size, 0, 'no continuous polling after glide settles');
 
   // First editor never polluted second editor's baseline
   assert.equal(first.cursor.rect.left, 100);
@@ -205,4 +216,237 @@ test('ripples honor custom --fx-ripple-color before falling back to --fx-accent'
 
   env.dispose();
   assert.equal(env.body.querySelector('.fx-ripple-layer'), null);
+});
+
+test('tabMotion smoothly FLIP-slides surviving tabs on close/open (including flip style) and stays quiet during drag or scroll', () => {
+  const env = createDomEnvironment({ bodyClasses: 'fx-tabs-flip' });
+  const { Node, workbench } = env;
+  const part = workbench.appendChild(new Node('part editor'));
+  const container = part.appendChild(new Node('tabs-container'));
+  container.rect = { left: 0, top: 0, width: 600, height: 35 };
+
+  const tab1 = container.appendChild(new Node('tab'));
+  tab1.rect = { left: 0, top: 0, width: 120, height: 35 };
+  const tab2 = container.appendChild(new Node('tab'));
+  tab2.rect = { left: 120, top: 0, width: 120, height: 35 };
+
+  env.runRenderer(['tabMotion']);
+  assert.equal(env.animations.length, 0);
+
+  // Close tab1 -> tab2 shifts left from 120px to 0px -> FLIP starts at translateX(120px)
+  tab1.remove();
+  tab2.rect = { left: 0, top: 0, width: 120, height: 35 };
+  env.notify(container, 'childList', '', [], [tab1]);
+  assert.equal(env.animations.length, 1);
+  assert.equal(env.animations[0].node, tab2);
+  assert.equal(env.animations[0].keyframes[0].transform, 'translateX(120px)');
+  env.finish();
+
+  // Badge/icon/class updates inside existing tabs never trigger spurious FLIP shifts
+  const badge = tab2.appendChild(new Node('monaco-icon-label'));
+  tab2.rect = { left: 16, top: 0, width: 136, height: 35 };
+  env.notify(tab2, 'childList', '', [badge], []);
+  env.notify(tab2, 'attributes', 'class');
+  assert.equal(env.animations.length, 1, 'mutations inside existing tabs must not FLIP');
+
+  // Layout offsetLeft ignores mid-animation CSS transforms (no left-right oscillation)
+  const tab3 = container.appendChild(new Node('tab'));
+  tab2.offsetLeft = 0;
+  tab2.offsetWidth = 120;
+  tab3.offsetLeft = 120;
+  tab3.offsetWidth = 120;
+  tab3.rect = { left: 150, top: 0, width: 120, height: 35 }; // simulated +30px CSS transform
+  env.notify(container, 'childList', '', [tab3], []);
+  assert.equal(env.animations.length, 1, 'appending tab3 at right leaves tab2 offsetLeft unchanged');
+
+  // Dragging tabs does not trigger FLIP animations
+  env.dispatch('dragstart', tab2);
+  tab2.offsetLeft = 80;
+  tab3.remove();
+  env.notify(container, 'childList', '', [], [tab3]);
+  assert.equal(env.animations.length, 1);
+  env.dispatch('dragend', tab2);
+
+  env.dispose();
+});
+
+test('cursorSmear draws a clipped tapering comet trail with custom shape/color/length, settles to zero idle rAF, and ignores multi-cursor', () => {
+  const env = createDomEnvironment({
+    bodyClasses: 'fx-cursor-smooth fx-cursor-comet fx-cursor-smear-block',
+    rootVars: { '--fx-cursor-smear-color': '#ff2975', '--fx-cursor-smear-length': '12' },
+  });
+  const ed = makeEditor(env, { cursorLeft: 40, cursorTop: 80 });
+  const guard = ed.editor.appendChild(new env.Node('overflow-guard'));
+  guard.rect = { left: 0, top: 0, width: 500, height: 400 };
+
+  env.runRenderer(['cursorSmear']);
+  assert.equal(env.frames.size, 0, 'zero idle polling at startup');
+
+  // First event captures baseline
+  env.dispatch('keydown', ed.input, { key: 'a' });
+  env.flush();
+  assert.equal(env.body.querySelectorAll('.fx-cursor-smear-canvas').length, 0);
+
+  // Move cursor 140px right -> interpolates comet trail and renders on canvas
+  ed.cursor.rect.left = 180;
+  env.dispatch('keydown', ed.input, { key: 'b' });
+  env.flush(); // sample frame pushes interpolated trail points
+  env.tick(16); // render frame draws tapering trail
+
+  const canvas = env.body.querySelector('.fx-cursor-smear-canvas');
+  assert.ok(canvas, 'comet trail canvas mounted while moving');
+  const ctx = canvas.getContext('2d');
+  assert.ok(ctx.calls.some((c) => c[0] === 'fill'));
+  assert.ok(ctx.calls.some((c) => c[0] === 'clip'));
+  assert.equal(ctx.fillStyle, '#ff2975');
+  // Block shape widens 2px caret into >= 8px head cap width
+  const headCap = ctx.calls.find((c) => c[0] === 'fillRect');
+  assert.ok(headCap && headCap[3] >= 8, `expected block-shaped width >= 8, got ${headCap?.[3]}`);
+
+  // Advance time past trail lifetime -> rAF loop MUST stop completely
+  for (let i = 0; i < 60; i++) env.tick(20);
+  assert.equal(env.frames.size, 0, 'comet loop stops completely once faded');
+
+  // Multi-cursor skips trail
+  const secondCursor = ed.cursors.appendChild(new env.Node('cursor'));
+  secondCursor.rect = { left: 260, top: 120, width: 2, height: 20 };
+  ed.cursor.rect.left = 220;
+  env.dispatch('keydown', ed.input, { key: 'c' });
+  env.flush();
+  assert.equal(env.frames.size, 0);
+
+  env.dispose();
+  assert.equal(env.body.querySelectorAll('.fx-cursor-smear-canvas').length, 0);
+});
+
+test('sidebarMotion animates viewlet switches and expanding accordion panes without double-animating sidebar open/close', () => {
+  const env = createDomEnvironment({ bodyClasses: 'fx-sidebar-motion' });
+  const { Node, workbench } = env;
+  const sidebar = workbench.appendChild(new Node('part sidebar'));
+  const explorerView = sidebar.appendChild(new Node('composite viewlet'));
+  explorerView.setAttribute('id', 'workbench.view.explorer');
+  const pane = explorerView.appendChild(new Node('pane'));
+  const paneBody = pane.appendChild(new Node('pane-body'));
+
+  env.runRenderer(['sidebarMotion']);
+  assert.equal(env.animations.length, 0, 'initial state is quiet');
+
+  // Expanding a collapsed accordion pane animates its .pane-body
+  pane.classList.add('expanded');
+  env.notify(pane, 'attributes', 'class');
+  assert.equal(env.animations.length, 1);
+  assert.equal(env.animations[0].node, paneBody);
+  assert.equal(env.animations[0].keyframes[0].transform, 'translateY(-6px)');
+
+  // Switching Activity Bar viewlets animates the incoming viewlet
+  explorerView.style.display = 'none';
+  const searchView = sidebar.appendChild(new Node('composite viewlet'));
+  searchView.setAttribute('id', 'workbench.view.search');
+  env.notify(sidebar, 'childList', '', [searchView]);
+  assert.equal(env.animations.length, 2);
+  assert.equal(env.animations[1].node, searchView);
+  assert.equal(env.animations[1].keyframes[0].transform, 'translateY(8px)');
+
+  // Hiding and reopening the sidebar must NOT animate (smoothPanels owns sidebar open/close)
+  searchView.style.display = 'none';
+  env.notify(sidebar, 'attributes', 'style');
+  searchView.style.display = '';
+  env.notify(sidebar, 'attributes', 'style');
+  assert.equal(env.animations.length, 2, 'reopening hidden sidebar must not double-animate');
+
+  env.dispose();
+});
+
+test('windowBlur toggles fx-window-blurred on window blur/focus and cleans up on dispose', () => {
+  const env = createDomEnvironment({
+    bodyClasses: 'fx-dim-fullwindow fx-dim-trigger-windowblur',
+  });
+  env.runRenderer(['windowBlur']);
+  assert.equal(env.body.classList.contains('fx-window-blurred'), false);
+
+  env.dispatchWindow('blur');
+  assert.equal(env.body.classList.contains('fx-window-blurred'), true);
+
+  env.dispatchWindow('focus');
+  assert.equal(env.body.classList.contains('fx-window-blurred'), false);
+
+  env.dispatchWindow('blur');
+  assert.equal(env.body.classList.contains('fx-window-blurred'), true);
+
+  env.dispose();
+  assert.equal(env.body.classList.contains('fx-window-blurred'), false);
+  env.dispatchWindow('blur');
+  assert.equal(env.body.classList.contains('fx-window-blurred'), false, 'listeners removed on dispose');
+});
+
+test('smoothMode pauses layout transitions during sash drag and restores on pointerup/dispose', () => {
+  const env = createDomEnvironment({ bodyClasses: 'fx-smooth-mode' });
+  const sash = env.workbench.appendChild(new env.Node('monaco-sash'));
+  const editor = env.workbench.appendChild(new env.Node('part editor'));
+
+  env.runRenderer(['smoothMode']);
+  assert.equal(env.body.classList.contains('fx-sash-dragging'), false);
+
+  // Clicking non-sash elements must not pause Smooth Mode
+  env.dispatch('pointerdown', editor);
+  assert.equal(env.body.classList.contains('fx-sash-dragging'), false);
+
+  // Dragging a sash immediately sets fx-sash-dragging
+  env.dispatch('pointerdown', sash);
+  assert.equal(env.body.classList.contains('fx-sash-dragging'), true);
+
+  env.dispatch('pointerup', sash);
+  assert.equal(env.body.classList.contains('fx-sash-dragging'), false);
+
+  // Split-view width transitionend dispatches a debounced window resize so VS Code re-measures layout
+  let resizes = 0;
+  env.sandbox.window.dispatchEvent = () => {
+    resizes++;
+  };
+  env.sandbox.Event = class {
+    constructor(type) {
+      this.type = type;
+    }
+  };
+  const splitView = env.workbench.appendChild(new env.Node('split-view-view'));
+  env.dispatch('transitionend', splitView, { propertyName: 'width' });
+  env.tick(40);
+  assert.equal(resizes, 1);
+
+  env.dispatch('pointerdown', sash);
+  assert.equal(env.body.classList.contains('fx-sash-dragging'), true);
+  env.dispose();
+  assert.equal(env.body.classList.contains('fx-sash-dragging'), false);
+});
+
+test('themeAccent catches delayed <style> injection in document.head, promotes transparent focusBorder onto <html> for auxiliary windows, and cleans up on dispose', () => {
+  const env = createDomEnvironment({ bodyClasses: 'fx-auto-accent' });
+  // Simulate VS Code startup: workbench mounts before contributedColorTheme <style> exists in <head>
+  env.runRenderer(['themeAccent']);
+  assert.equal(env.html.style.getPropertyValue('--fx-accent-resolved'), '');
+
+  // VS Code injects <style class="contributedColorTheme"> into <head> with transparent cyan focusBorder
+  env.workbench.cssVars['--vscode-focusBorder'] = 'rgba(0, 191, 255, 0)';
+  env.workbench.cssVars['--vscode-textLink-foreground'] = '#a78bfa';
+  const themeStyle = env.head.appendChild(new env.Node('contributedColorTheme', 'style'));
+  env.notify(env.head, 'childList', '', [themeStyle]);
+  assert.equal(env.html.style.getPropertyValue('--fx-accent-resolved'), 'rgb(0, 191, 255)');
+
+  // Transparent black falls through to --vscode-textLink-foreground
+  env.workbench.cssVars['--vscode-focusBorder'] = 'rgba(0, 0, 0, 0)';
+  env.notify(themeStyle, 'characterData');
+  assert.equal(env.html.style.getPropertyValue('--fx-accent-resolved'), 'rgb(167, 139, 250)');
+
+  // Visible opaque focusBorder clears the inline override so CSS resolves directly
+  env.workbench.cssVars['--vscode-focusBorder'] = '#38bdf8';
+  env.notify(env.workbench, 'attributes', 'style');
+  assert.equal(env.html.style.getPropertyValue('--fx-accent-resolved'), '');
+
+  // Dispose cleans up any applied override and disconnects headObserver
+  env.workbench.cssVars['--vscode-focusBorder'] = 'rgba(0, 191, 255, 0)';
+  env.notify(themeStyle, 'characterData');
+  assert.equal(env.html.style.getPropertyValue('--fx-accent-resolved'), 'rgb(0, 191, 255)');
+  env.dispose();
+  assert.equal(env.html.style.getPropertyValue('--fx-accent-resolved'), '');
+  assert.equal(env.observers.filter((o) => !o.disconnected).length, 0);
 });

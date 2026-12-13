@@ -1,21 +1,48 @@
 /* VS Code FX — Terminal Effects
    Glow, focus dimming, tab hover, and scrollbar effects for the integrated terminal. */
 
-/* Terminal panel glow when focused */
-.fx-terminal-panel-glow .monaco-workbench .part.panel:focus-within .terminal-wrapper {
+/* Terminal panel focus glow — one unified border/glow on the panel card
+   itself (no competing inner boxes on .terminal-wrapper or .xterm that stop
+   short of the terminal tabs sidebar or double up inside rounded cards). */
+.fx-terminal-panel-glow .monaco-workbench.floating-panels .part.panel:has(.terminal-wrapper):focus-within {
+    border-color: color-mix(in srgb, var(--fx-accent) 65%, transparent) !important;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--fx-accent) 22%, transparent) !important;
+}
+.fx-terminal-panel-glow .monaco-workbench:not(.floating-panels) .part.panel:has(.terminal-wrapper):focus-within {
     box-shadow: inset 0 1px 0 var(--fx-accent),
-                0 0 12px color-mix(in srgb, var(--fx-accent) 15%, transparent) !important;
+                inset 0 8px 14px -10px color-mix(in srgb, var(--fx-accent) 35%, transparent) !important;
 }
 .fx-terminal .monaco-workbench .part.panel .terminal-wrapper {
-    transition: box-shadow var(--fx-speed, 140ms) ease, opacity 200ms ease !important;
+    transition: opacity 200ms ease !important;
 }
 
-/* Focus dimming — dim terminal when NOT focused */
-.fx-terminal-dim .monaco-workbench .part.panel:not(:focus-within) .terminal-wrapper {
+/* Focus dimming — dim terminal when NOT focused.
+   Suppressed when panel-level or OS window-blur focus dimming is active so
+   opacities never multiply and double-dim the terminal. */
+.fx-terminal-dim:not(.fx-window-blurred):not(.fx-dim-panel-active) .monaco-workbench .part.panel:not(:focus-within) .terminal-wrapper {
     opacity: var(--fx-terminal-dim-opacity, 0.85);
 }
 .fx-terminal-dim .monaco-workbench .part.panel:focus-within .terminal-wrapper {
     opacity: 1;
+}
+
+/* Strip VS Code's modern connected-tab gray folder outline & curved shoulders
+   around panel header tabs (Problems / Output / Terminal / Ports) so only the
+   clean animated accent underline remains, and keep header tabs clipped so they
+   never spill over right-side title actions. */
+.fx-terminal .monaco-workbench .part.panel {
+    --modern-ui-connected-tab-border: transparent !important;
+}
+.fx-terminal .monaco-workbench .part.panel > :is(.title, .composite.title) > .composite-bar-container {
+    min-width: 0;
+    overflow: hidden;
+}
+.fx-terminal .monaco-workbench .part.panel > :is(.title, .composite.title) .composite-bar .action-item.checked > .active-item-indicator,
+.fx-terminal .monaco-workbench .part.panel > :is(.title, .composite.title) .composite-bar .action-item.checked > .active-item-indicator::before,
+.fx-terminal .monaco-workbench .part.panel > :is(.title, .composite.title) .composite-bar .action-item.checked > .active-item-indicator::after {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
 }
 
 /* Terminal tab hover effects */
@@ -81,9 +108,60 @@
     border-radius: 5px;
 }
 
-/* xterm container glow when focused */
-.fx-terminal-panel-glow .monaco-workbench .part.panel .xterm:focus-within {
-    box-shadow: 0 0 8px color-mix(in srgb, var(--fx-accent) 20%, transparent) !important;
+/* Terminal scroll-fade edges when scrolling style is fade */
+.fx-terminal.fx-scroll-fade .monaco-workbench .part.panel .xterm-screen {
+    mask-image: linear-gradient(to bottom,
+        transparent 0%,
+        black 4%,
+        black 96%,
+        transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom,
+        transparent 0%,
+        black 4%,
+        black 96%,
+        transparent 100%);
+}
+
+/* WebGL row-reveal sweep overlay for newly printed terminal lines */
+.fx-terminal-line-reveal {
+    position: fixed !important;
+    z-index: 10001;
+    pointer-events: none !important;
+    user-select: none !important;
+    border-radius: 3px;
+    transform-origin: left center;
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--fx-accent) 26%, transparent) 0%,
+        color-mix(in srgb, var(--fx-accent) 12%, transparent) 55%,
+        transparent 100%);
+    box-shadow: inset 2px 0 color-mix(in srgb, var(--fx-accent) 80%, transparent);
+}
+.fx-terminal-line-reveal.hc-black,
+.fx-terminal-line-reveal.hc-light {
+    display: none !important;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .fx-terminal-line-reveal {
+        display: none !important;
+    }
+}
+
+/* Clip xterm-screen scroll glide cleanly within the terminal viewport */
+.fx-terminal-text-motion .monaco-workbench .terminal-xterm-host {
+    overflow: hidden;
+}
+
+/* DOM terminal renderer support (terminal.integrated.gpuAcceleration: "off"):
+   keep scale origin aligned left for WAAPI per-line animations and add subtle
+   neon text glow matching editor syntax glow. */
+.fx-terminal-text-motion .monaco-workbench .xterm-rows > div {
+    transform-origin: left center;
+}
+@media (forced-colors: none) {
+    .fx-terminal-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) .xterm-rows span {
+        text-shadow: 0 0 1px rgba(255, 255, 255, 0.12),
+                     0 0 5px currentColor;
+    }
 }
 
 /* Terminal tab lift on hover */

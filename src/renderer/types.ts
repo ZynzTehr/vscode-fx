@@ -4,12 +4,19 @@ export type RendererModuleId =
   | "smoothPanels"
   | "workbenchMotion"
   | "terminalActivity"
+  | "tabMotion"
+  | "sidebarMotion"
   | "ripples"
+  | "cursorSmear"
   | "cursorTrail"
   | "particles"
   | "minimapHeat"
   | "comboCounter"
-  | "cursorRipple";
+  | "cursorRipple"
+  | "windowBlur"
+  | "smoothMode"
+  | "themeAccent"
+  | "terminalTextMotion";
 
 export interface RendererBootstrapConfig {
   classes: string[];

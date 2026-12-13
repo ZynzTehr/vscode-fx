@@ -1,7 +1,8 @@
-import * as vscode from "vscode";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
+import * as vscode from "vscode";
+
 import {
   CSS_EFFECTS,
   GlowIntensity,
@@ -53,12 +54,13 @@ export function generateCSS(context: vscode.ExtensionContext): GeneratedEffects 
   const glowColor = settings.glow.color || "var(--fx-accent)";
   const glowValues = getGlowValues(settings.glow.intensity);
 
-  // CSS custom properties root
-  let css = `:root {\n`;
+  // CSS custom properties on both :root and .monaco-workbench so --vscode-*
+  // theme variables (which VS Code defines on .monaco-workbench) resolve properly.
+  let css = `:root, .monaco-workbench {\n`;
   if (accentColor) {
     css += `  --fx-accent: ${accentColor};\n`;
   } else {
-    css += `  --fx-accent: var(--vscode-focusBorder, #00bfff);\n`;
+    css += `  --fx-accent: var(--fx-accent-resolved, var(--vscode-focusBorder, #00bfff));\n`;
   }
   css += `  --fx-glow-color: ${glowColor};\n`;
   css += `  --fx-glow: color-mix(in srgb, var(--fx-accent) 24%, transparent);\n`;
@@ -68,6 +70,10 @@ export function generateCSS(context: vscode.ExtensionContext): GeneratedEffects 
   css += `  --fx-speed: ${settings.durations.uiPolish}ms;\n`;
 
   css += `  --fx-cursor-duration: ${settings.durations.cursor}ms;\n`;
+  css += `  --fx-cursor-smear-length: ${settings.cursor.smearTrailLength};\n`;
+  if (settings.cursor.smearColor) {
+    css += `  --fx-cursor-smear-color: ${settings.cursor.smearColor};\n`;
+  }
   css += `  --fx-scroll-duration: ${settings.durations.scrolling}ms;\n`;
   css += `  --fx-tab-duration: ${settings.durations.tabs}ms;\n`;
   css += `  --fx-palette-duration: ${settings.durations.commandPalette}ms;\n`;
@@ -75,6 +81,7 @@ export function generateCSS(context: vscode.ExtensionContext): GeneratedEffects 
   css += `  --fx-explorer-duration: ${settings.explorer.duration}ms;\n`;
   css += `  --fx-workbench-duration: ${settings.workspaceMotion.duration}ms;\n`;
   css += `  --fx-editor-duration: ${settings.editorTransitions.duration}ms;\n`;
+  css += `  --fx-smooth-mode-duration: ${settings.smoothMode.duration}ms;\n`;
 
   // Glow intensity — derived from --fx-glow-color so theme & glow.color work
   css += `  --fx-glow-spread: ${glowValues.spread};\n`;

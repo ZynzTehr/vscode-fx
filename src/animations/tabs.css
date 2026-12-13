@@ -26,3 +26,16 @@
     from { transform: scale(0.85); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
 }
+
+/* Flip tabs (3D flip down) */
+.fx-tabs-flip .monaco-workbench .part.editor .tabs-container {
+    perspective: 600px;
+}
+.fx-tabs-flip .monaco-workbench .part.editor .tabs-container .tab {
+    transform-origin: top center;
+    animation: fx-tab-flip-in var(--fx-tab-duration, 300ms) cubic-bezier(.2, .8, .2, 1) backwards;
+}
+@keyframes fx-tab-flip-in {
+    from { transform: rotateX(-75deg); opacity: 0; }
+    to { transform: rotateX(0deg); opacity: 1; }
+}

@@ -1,0 +1,59 @@
+/* VS Code FX — List-Row Scrolling
+   Animates list items smoothly into view as you scroll lists (Explorer, Search,
+   Command Palette, Process Explorer, Extensions, Settings, Outline, Source Control,
+   Suggest, Problems, Debug Console) and Output panel log lines. Excludes
+   notifications (notifications.css) and terminal tabs (workbenchMotion.ts).
+   Set vscodeFX.listScrolling.includeExplorer to false to defer Explorer rows
+   exclusively to Explorer Motion. */
+
+/* Scale */
+.fx-list-scroll-scale .monaco-workbench .monaco-list-row:not(.notifications-list-container *):not(.part.panel .tabs-list *),
+.fx-list-scroll-scale .monaco-workbench .pane-body.output-view .monaco-editor .view-lines > .view-line {
+    animation: fx-list-row-scale var(--fx-scroll-duration, 200ms) cubic-bezier(.2, .8, .2, 1) backwards;
+    transform-origin: left center;
+}
+@keyframes fx-list-row-scale {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Slide */
+.fx-list-scroll-slide .monaco-workbench .monaco-list-row:not(.notifications-list-container *):not(.part.panel .tabs-list *),
+.fx-list-scroll-slide .monaco-workbench .pane-body.output-view .monaco-editor .view-lines > .view-line {
+    animation: fx-list-row-slide var(--fx-scroll-duration, 200ms) cubic-bezier(.2, .8, .2, 1) backwards;
+}
+@keyframes fx-list-row-slide {
+    from {
+        opacity: 0;
+        transform: translateX(-16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Fade */
+.fx-list-scroll-fade .monaco-workbench .monaco-list-row:not(.notifications-list-container *):not(.part.panel .tabs-list *),
+.fx-list-scroll-fade .monaco-workbench .pane-body.output-view .monaco-editor .view-lines > .view-line {
+    animation: fx-list-row-fade var(--fx-scroll-duration, 200ms) ease backwards;
+}
+@keyframes fx-list-row-fade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Optional: opt out of Explorer rows so Explorer Motion owns them exclusively */
+.fx-list-scroll-no-explorer .monaco-workbench .explorer-folders-view .monaco-list-row {
+    animation: none;
+}

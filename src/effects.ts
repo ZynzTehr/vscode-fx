@@ -2,12 +2,23 @@ import * as vscode from "vscode";
 
 export type AnimationSpeed = "slow" | "normal" | "fast";
 export type GlowIntensity = "subtle" | "normal" | "intense";
-export type CursorStyle = "smooth" | "trail" | "fade";
+export type CursorStyle = "smooth" | "smear" | "trail" | "fade";
+export type CursorSmearShape = "match" | "line" | "block";
 export type ScrollingStyle = "slide" | "fade";
-export type TabsStyle = "slide" | "fade" | "scale";
+export type ListScrollingStyle = "scale" | "slide" | "fade";
+export type ActiveListItemStyle = "indent" | "scale";
+export type TabsStyle = "slide" | "fade" | "scale" | "flip";
 export type EditorOpenStyle = "slide" | "fade" | "zoom" | "none";
 export type CommandPaletteStyle = "fade" | "scale" | "slideDown";
-export type FocusDimmingMode = "Window" | "Column" | "Full Window";
+export type FocusDimmingMode =
+  | "Window"
+  | "Column"
+  | "Full Window"
+  | "Editor Focus"
+  | "Everything But Editor"
+  | "Everything But Terminal"
+  | "Everything But Editor and Terminal";
+export type FocusDimmingTrigger = "pane" | "windowBlur" | "both";
 export type ActiveIndentStyle = "indent" | "scale" | "fade";
 export type PresetName =
   | "none"
@@ -24,12 +35,19 @@ export type RendererModuleId =
   | "smoothPanels"
   | "workbenchMotion"
   | "terminalActivity"
+  | "tabMotion"
+  | "sidebarMotion"
   | "ripples"
+  | "cursorSmear"
   | "cursorTrail"
   | "particles"
   | "minimapHeat"
   | "comboCounter"
-  | "cursorRipple";
+  | "cursorRipple"
+  | "windowBlur"
+  | "smoothMode"
+  | "themeAccent"
+  | "terminalTextMotion";
 
 export interface ResolvedSettings {
   enabled: boolean;
@@ -38,6 +56,7 @@ export interface ResolvedSettings {
   preset: PresetName;
   glow: {
     enabled: boolean;
+    activeLine: boolean;
     syntaxTokens: boolean;
     intensity: GlowIntensity;
     color: string;
@@ -55,10 +74,23 @@ export interface ResolvedSettings {
   cursor: {
     enabled: boolean;
     style: CursorStyle;
+    trail: boolean;
+    smearShape: CursorSmearShape;
+    smearColor: string;
+    smearTrailLength: number;
   };
   scrolling: {
     enabled: boolean;
     style: ScrollingStyle;
+  };
+  listScrolling: {
+    enabled: boolean;
+    style: ListScrollingStyle;
+    includeExplorer: boolean;
+  };
+  activeListItem: {
+    enabled: boolean;
+    style: ActiveListItemStyle;
   };
   tabs: {
     enabled: boolean;
@@ -75,10 +107,17 @@ export interface ResolvedSettings {
     enabled: boolean;
     style: CommandPaletteStyle;
   };
+  popups: {
+    enabled: boolean;
+  };
+  sidebarMotion: {
+    enabled: boolean;
+  };
   focusDimming: {
     enabled: boolean;
     amount: number;
     mode: FocusDimmingMode;
+    trigger: FocusDimmingTrigger;
   };
   activeIndent: {
     enabled: boolean;
@@ -90,6 +129,9 @@ export interface ResolvedSettings {
     panelGlow: boolean;
     motion: boolean;
     activity: boolean;
+    textMotion: boolean;
+    textGlow: boolean;
+    cursorTrail: boolean;
   };
   workspaceMotion: {
     enabled: boolean;
@@ -101,6 +143,10 @@ export interface ResolvedSettings {
   };
   smoothPanels: {
     enabled: boolean;
+  };
+  smoothMode: {
+    enabled: boolean;
+    duration: number;
   };
   notifications: {
     enabled: boolean;
@@ -155,13 +201,18 @@ export const CSS_EFFECTS: readonly CssEffectEntry[] = [
   { file: "explorer.css", isEnabled: (s) => s.explorer.enabled },
   { file: "cursor.css", isEnabled: (s) => s.cursor.enabled },
   { file: "scrolling.css", isEnabled: (s) => s.scrolling.enabled },
+  { file: "listScrolling.css", isEnabled: (s) => s.listScrolling.enabled },
+  { file: "activeListItem.css", isEnabled: (s) => s.activeListItem.enabled },
   { file: "tabs.css", isEnabled: (s) => s.tabs.enabled },
   { file: "editorTransitions.css", isEnabled: (s) => s.editorTransitions.enabled },
   { file: "commandPalette.css", isEnabled: (s) => s.commandPalette.enabled },
+  { file: "popups.css", isEnabled: (s) => s.popups.enabled },
+  { file: "sidebarMotion.css", isEnabled: (s) => s.sidebarMotion.enabled },
   { file: "focusDimming.css", isEnabled: (s) => s.focusDimming.enabled },
   { file: "activeIndent.css", isEnabled: (s) => s.activeIndent.enabled },
   { file: "terminal.css", isEnabled: (s) => s.terminal.enabled },
   { file: "smoothPanels.css", isEnabled: (s) => s.smoothPanels.enabled },
+  { file: "smoothMode.css", isEnabled: (s) => s.smoothMode.enabled },
   {
     file: "workbenchMotion.css",
     isEnabled: (s) =>
@@ -189,7 +240,19 @@ export const JS_EFFECTS: readonly JsEffectEntry[] = [
     id: "terminalActivity",
     isEnabled: (s) => s.terminal.enabled && s.terminal.activity,
   },
+  {
+    id: "terminalTextMotion",
+    isEnabled: (s) => s.terminal.enabled && (s.terminal.textMotion || s.terminal.cursorTrail),
+  },
+  { id: "tabMotion", isEnabled: (s) => s.tabs.enabled },
+  { id: "sidebarMotion", isEnabled: (s) => s.sidebarMotion.enabled },
   { id: "ripples", isEnabled: (s) => s.ripples.enabled },
+  {
+    id: "cursorSmear",
+    isEnabled: (s) =>
+      s.cursor.enabled &&
+      (s.cursor.style === "smear" || (s.cursor.trail && s.cursor.style !== "trail")),
+  },
   {
     id: "cursorTrail",
     isEnabled: (s) => s.cursor.enabled && s.cursor.style === "trail",
@@ -198,6 +261,16 @@ export const JS_EFFECTS: readonly JsEffectEntry[] = [
   { id: "minimapHeat", isEnabled: (s) => s.minimapHeat.enabled },
   { id: "comboCounter", isEnabled: (s) => s.comboCounter.enabled },
   { id: "cursorRipple", isEnabled: (s) => s.cursorRipple.enabled },
+  {
+    id: "windowBlur",
+    isEnabled: (s) => s.focusDimming.enabled && s.focusDimming.trigger !== "pane",
+  },
+  { id: "smoothMode", isEnabled: (s) => s.smoothMode.enabled },
+  {
+    id: "themeAccent",
+    isEnabled: (s) =>
+      s.preset === "none" && !s.uiPolish.accentColor && !s.glow.color,
+  },
 ];
 
 const SAFE_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -287,6 +360,7 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
     ),
     glow: {
       enabled: config.get<boolean>("glow.enabled") ?? true,
+      activeLine: config.get<boolean>("glow.activeLine") ?? true,
       syntaxTokens: config.get<boolean>("glow.syntaxTokens") ?? true,
       intensity: pickEnum<GlowIntensity>(
         config.get<string>("glow.intensity"),
@@ -309,8 +383,18 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
       enabled: config.get<boolean>("cursor.enabled") ?? true,
       style: pickEnum<CursorStyle>(
         config.get<string>("cursor.style"),
-        ["smooth", "trail", "fade"],
+        ["smooth", "smear", "trail", "fade"],
         "smooth"
+      ),
+      trail: config.get<boolean>("cursor.trail") ?? true,
+      smearShape: pickEnum<CursorSmearShape>(
+        config.get<string>("cursor.smearShape"),
+        ["match", "line", "block"],
+        "match"
+      ),
+      smearColor: sanitizeColor(config.get<string>("cursor.smearColor")),
+      smearTrailLength: Math.round(
+        clampNumber(config.get<number>("cursor.smearTrailLength"), 8, 1, 25)
       ),
     },
     scrolling: {
@@ -321,11 +405,28 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
         "slide"
       ),
     },
+    listScrolling: {
+      enabled: config.get<boolean>("listScrolling.enabled") ?? true,
+      style: pickEnum<ListScrollingStyle>(
+        config.get<string>("listScrolling.style"),
+        ["scale", "slide", "fade"],
+        "scale"
+      ),
+      includeExplorer: config.get<boolean>("listScrolling.includeExplorer") ?? true,
+    },
+    activeListItem: {
+      enabled: config.get<boolean>("activeListItem.enabled") ?? true,
+      style: pickEnum<ActiveListItemStyle>(
+        config.get<string>("activeListItem.style"),
+        ["scale", "indent"],
+        "scale"
+      ),
+    },
     tabs: {
       enabled: config.get<boolean>("tabs.enabled") ?? true,
       style: pickEnum<TabsStyle>(
         config.get<string>("tabs.style"),
-        ["slide", "fade", "scale"],
+        ["slide", "fade", "scale", "flip"],
         "slide"
       ),
     },
@@ -348,13 +449,32 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
         "fade"
       ),
     },
+    popups: {
+      enabled: config.get<boolean>("popups.enabled") ?? true,
+    },
+    sidebarMotion: {
+      enabled: config.get<boolean>("sidebarMotion.enabled") ?? true,
+    },
     focusDimming: {
       enabled: config.get<boolean>("focusDimming.enabled") ?? false,
       amount: clampNumber(config.get<number>("focusDimming.amount"), 60, 0, 100),
       mode: pickEnum<FocusDimmingMode>(
         config.get<string>("focusDimming.mode"),
-        ["Window", "Column", "Full Window"],
+        [
+          "Window",
+          "Column",
+          "Full Window",
+          "Editor Focus",
+          "Everything But Editor",
+          "Everything But Terminal",
+          "Everything But Editor and Terminal",
+        ],
         "Window"
+      ),
+      trigger: pickEnum<FocusDimmingTrigger>(
+        config.get<string>("focusDimming.trigger"),
+        ["pane", "windowBlur", "both"],
+        "pane"
       ),
     },
     activeIndent: {
@@ -371,6 +491,9 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
       panelGlow: config.get<boolean>("terminal.panelGlow") ?? true,
       motion: config.get<boolean>("terminal.motion") ?? true,
       activity: config.get<boolean>("terminal.activity") ?? true,
+      textMotion: config.get<boolean>("terminal.textMotion") ?? true,
+      textGlow: config.get<boolean>("terminal.textGlow") ?? true,
+      cursorTrail: config.get<boolean>("terminal.cursorTrail") ?? true,
     },
     workspaceMotion: {
       enabled: config.get<boolean>("workspaceMotion.enabled") ?? true,
@@ -382,6 +505,10 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
     },
     smoothPanels: {
       enabled: config.get<boolean>("smoothPanels.enabled") ?? true,
+    },
+    smoothMode: {
+      enabled: config.get<boolean>("smoothMode.enabled") ?? true,
+      duration: scaled("smoothMode.duration", 200, 50, 1000),
     },
     notifications: {
       enabled: config.get<boolean>("notifications.enabled") ?? true,
@@ -428,6 +555,12 @@ export function getBodyClassesFromSettings(settings: ResolvedSettings): string[]
   if (!settings.enabled) return [];
   const classes: string[] = [];
 
+  if (settings.preset === "none" && !settings.uiPolish.accentColor && !settings.glow.color) {
+    classes.push("fx-auto-accent");
+  }
+  if (settings.glow.enabled && settings.glow.activeLine) {
+    classes.push("fx-active-line-glow");
+  }
   if (settings.glow.enabled && settings.glow.syntaxTokens) {
     classes.push("fx-syntax-glow");
   }
@@ -441,15 +574,39 @@ export function getBodyClassesFromSettings(settings: ResolvedSettings): string[]
 
   if (settings.cursor.enabled) {
     classes.push(`fx-cursor-${settings.cursor.style}`);
+    if (
+      settings.cursor.style === "smear" ||
+      (settings.cursor.trail && settings.cursor.style !== "trail")
+    ) {
+      classes.push("fx-cursor-comet");
+      if (settings.cursor.smearShape !== "match") {
+        classes.push(`fx-cursor-smear-${settings.cursor.smearShape}`);
+      }
+    }
   }
   if (settings.scrolling.enabled) {
     classes.push(`fx-scroll-${settings.scrolling.style}`);
+  }
+  if (settings.listScrolling.enabled) {
+    classes.push(`fx-list-scroll-${settings.listScrolling.style}`);
+    if (!settings.listScrolling.includeExplorer) {
+      classes.push("fx-list-scroll-no-explorer");
+    }
+  }
+  if (settings.activeListItem.enabled) {
+    classes.push(`fx-active-list-${settings.activeListItem.style}`);
   }
   if (settings.tabs.enabled) {
     classes.push(`fx-tabs-${settings.tabs.style}`);
   }
   if (settings.commandPalette.enabled) {
     classes.push(`fx-palette-${settings.commandPalette.style}`);
+  }
+  if (settings.popups.enabled) {
+    classes.push("fx-popups");
+  }
+  if (settings.sidebarMotion.enabled) {
+    classes.push("fx-sidebar-motion");
   }
   if (settings.editorTransitions.enabled) {
     classes.push("fx-editor-transitions");
@@ -460,6 +617,15 @@ export function getBodyClassesFromSettings(settings: ResolvedSettings): string[]
   if (settings.focusDimming.enabled) {
     const mode = settings.focusDimming.mode.toLowerCase().replace(/\s+/g, "");
     classes.push(`fx-dim-${mode}`);
+    classes.push(`fx-dim-trigger-${settings.focusDimming.trigger.toLowerCase()}`);
+    if (
+      settings.focusDimming.trigger !== "windowBlur" &&
+      ["Full Window", "Editor Focus", "Everything But Editor"].includes(
+        settings.focusDimming.mode
+      )
+    ) {
+      classes.push("fx-dim-panel-active");
+    }
   }
   if (settings.activeIndent.enabled) {
     classes.push(`fx-indent-${settings.activeIndent.style}`);
@@ -470,8 +636,12 @@ export function getBodyClassesFromSettings(settings: ResolvedSettings): string[]
     if (settings.terminal.motion) classes.push("fx-terminal-motion");
     if (settings.terminal.activity) classes.push("fx-terminal-activity");
     if (settings.terminal.focusDimming) classes.push("fx-terminal-dim");
+    if (settings.terminal.textMotion) classes.push("fx-terminal-text-motion");
+    if (settings.terminal.textGlow) classes.push("fx-terminal-text-glow");
+    if (settings.terminal.cursorTrail) classes.push("fx-terminal-cursor-trail");
   }
   if (settings.smoothPanels.enabled) classes.push("fx-smooth-panels");
+  if (settings.smoothMode.enabled) classes.push("fx-smooth-mode");
   if (settings.notifications.enabled) classes.push("fx-toast-anim");
   if (settings.bracketGlow.enabled) classes.push("fx-bracket-glow");
   if (settings.diffGlow.enabled) classes.push("fx-diff-glow");

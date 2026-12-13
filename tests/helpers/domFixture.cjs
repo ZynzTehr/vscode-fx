@@ -113,6 +113,10 @@ function createDomEnvironment({
         getPropertyValue(key) {
           return this[key] || self.cssVars[key] || '';
         },
+        removeProperty(key) {
+          delete this[key];
+          if (key.startsWith('--')) delete self.cssVars[key];
+        },
       };
       this.classList = {
         contains: (name) => this.className.split(/\s+/).filter(Boolean).includes(name),
@@ -230,11 +234,30 @@ function createDomEnvironment({
       return clone;
     }
     getContext() {
-      return {
-        drawImage: (source) => {
-          this.pixels = source.pixels;
-        },
-      };
+      if (!this._ctx) {
+        const self = this;
+        const calls = [];
+        this._ctx = {
+          calls,
+          drawImage: (source) => {
+            self.pixels = source.pixels;
+          },
+          setTransform: (...args) => calls.push(['setTransform', ...args]),
+          clearRect: (...args) => calls.push(['clearRect', ...args]),
+          save: () => calls.push(['save']),
+          restore: () => calls.push(['restore']),
+          scale: (...args) => calls.push(['scale', ...args]),
+          beginPath: () => calls.push(['beginPath']),
+          rect: (...args) => calls.push(['rect', ...args]),
+          clip: () => calls.push(['clip']),
+          moveTo: (...args) => calls.push(['moveTo', ...args]),
+          lineTo: (...args) => calls.push(['lineTo', ...args]),
+          closePath: () => calls.push(['closePath']),
+          fill: () => calls.push(['fill']),
+          fillRect: (...args) => calls.push(['fillRect', ...args]),
+        };
+      }
+      return this._ctx;
     }
     addEventListener(type, fn, options) {
       this._listeners = this._listeners || new Map();
@@ -282,6 +305,7 @@ function createDomEnvironment({
     ...rootVars,
   });
 
+  const head = html.appendChild(new Node('', 'head'));
   const body = html.appendChild(new Node(bodyClasses, 'body'));
   Object.assign(body.cssVars, bodyVars);
 
@@ -329,6 +353,9 @@ function createDomEnvironment({
   }
 
   const win = {
+    innerWidth: 1400,
+    innerHeight: 900,
+    devicePixelRatio: 1,
     addEventListener: (type, cb, options) => addListener(winListeners, type, cb, options),
   };
 
@@ -378,6 +405,7 @@ function createDomEnvironment({
       timers.delete(id);
     },
     document: {
+      head,
       body,
       documentElement: html,
       querySelector: (selector) => html.querySelector(selector),
@@ -451,6 +479,7 @@ function createDomEnvironment({
   return {
     Node,
     html,
+    head,
     body,
     workbench,
     sandbox,

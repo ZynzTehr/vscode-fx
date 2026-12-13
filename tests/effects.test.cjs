@@ -91,10 +91,11 @@ function installationFixture(t) {
     toFileUri,
     isManagedImportUri,
     manager: new InstallationManager(InstallMethod.CustomCSS),
+    builtInManager: new InstallationManager(InstallMethod.BuiltIn),
     inject: (target = html) =>
       fs.writeFileSync(
         target,
-        `<head><style>${fs.readFileSync(css)}</style><script>${fs.readFileSync(js)}</script></head>`
+        `<html><head><style>${fs.readFileSync(css)}</style><script>${fs.readFileSync(js)}</script></head></html>`
       ),
     getImports: () => imports,
     setImports: (value) => {
@@ -148,11 +149,104 @@ test('managed import filtering cleans legacy FX paths without deleting unrelated
     f.toFileUri(f.css),
     f.toFileUri(f.js),
   ]);
+
+  // Uninstalling while other non-FX imports remain re-runs installCustomCSS instead of disabling the helper
+  f.commands.length = 0;
+  f.vscode.commands.executeCommand = async (cmd) => {
+    f.commands.push(cmd);
+  };
+  await f.manager.uninstall([f.css, f.js]);
+  assert.deepEqual(f.getImports(), [
+    'file:///Users/me/themes/my-sfx.css',
+    'file:///Users/me/scripts/prefix.js',
+  ]);
+  assert.deepEqual(f.commands, ['extension.installCustomCSS']);
+
+  // Only runs uninstallCustomCSS when no other imports remain
+  f.commands.length = 0;
+  f.setImports([f.toFileUri(f.css), f.toFileUri(f.js)]);
+  await f.manager.uninstall([f.css, f.js]);
+  assert.deepEqual(f.getImports(), []);
+  assert.deepEqual(f.commands, ['extension.uninstallCustomCSS']);
+});
+
+test('built-in patcher preserves CSP, restores workbench.html byte-for-byte, discovers moved layouts, and cleans up when disabled', (t) => {
+  const patcher = loadTsModule('src/workbenchPatcher.ts');
+  for (const eol of ['\n', '\r\n']) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-fx-builtin-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    // Simulate a future VS Code layout move outside the fast-path list
+    const htmlPath = path.join(root, 'out/vs/code/electron-future/workbench/workbench.html');
+    fs.mkdirSync(path.dirname(htmlPath), { recursive: true });
+    const originalHtml = [
+      '<!DOCTYPE html>',
+      '<html>',
+      '\t<head>',
+      '\t\t<meta http-equiv="Content-Security-Policy" content="script-src \'self\'; style-src \'self\';"/>',
+      '\t</head>',
+      '\t<body></body>',
+      '</html>',
+    ].join(eol);
+    fs.writeFileSync(htmlPath, originalHtml, 'utf8');
+
+    const cssPath = path.join(root, 'fx.css');
+    const jsPath = path.join(root, 'fx.js');
+    fs.writeFileSync(cssPath, ':root { --fx-accent: #ff00aa; }', 'utf8');
+    fs.writeFileSync(jsPath, 'window.__fxTest = 1;', 'utf8');
+
+    assert.equal(patcher.isBuiltInPatchCurrent(root, cssPath, jsPath), false);
+    const res = patcher.installBuiltInPatch(root, cssPath, jsPath);
+    assert.equal(res.ok, true);
+    assert.equal(patcher.isBuiltInPatchCurrent(root, cssPath, jsPath), true);
+
+    const patched = fs.readFileSync(htmlPath, 'utf8');
+    assert.ok(patched.includes('Content-Security-Policy'), 'CSP must remain intact');
+    assert.ok(patched.includes('./vscode-fx.css?v='));
+    assert.ok(patched.includes('./vscode-fx.js?v='));
+
+    // Updating settings invalidates hash until re-patched
+    fs.writeFileSync(cssPath, ':root { --fx-accent: #00ff88; }', 'utf8');
+    assert.equal(patcher.isBuiltInPatchCurrent(root, cssPath, jsPath), false);
+    assert.equal(patcher.installBuiltInPatch(root, cssPath, jsPath).ok, true);
+    assert.equal(patcher.isBuiltInPatchCurrent(root, cssPath, jsPath), true);
+
+    // Simulated VS Code update wiping workbench.html is detected immediately
+    fs.writeFileSync(htmlPath, originalHtml, 'utf8');
+    assert.equal(patcher.isBuiltInPatchCurrent(root, cssPath, jsPath), false);
+    assert.equal(patcher.installBuiltInPatch(root, cssPath, jsPath).ok, true);
+
+    // Master toggle off cleanly strips the patch and restores byte-for-byte original
+    fs.writeFileSync(cssPath, '', 'utf8');
+    fs.writeFileSync(jsPath, '', 'utf8');
+    assert.equal(patcher.isBuiltInPatchCurrent(root, cssPath, jsPath), false);
+    assert.equal(patcher.installBuiltInPatch(root, cssPath, jsPath).ok, true);
+    assert.equal(fs.readFileSync(htmlPath, 'utf8'), originalHtml);
+    assert.equal(patcher.isBuiltInPatchCurrent(root, cssPath, jsPath), true);
+  }
+});
+
+test('Built-in InstallationManager installs, verifies, uninstalls without helpers, and offers permission recovery on failure', async (t) => {
+  const f = installationFixture(t);
+  const originalHtml = '<html><head><meta http-equiv="Content-Security-Policy" content="script-src \'self\'; style-src \'self\';"></head><body></body></html>';
+  fs.writeFileSync(f.html, originalHtml, 'utf8');
+
+  assert.equal(f.builtInManager.areEffectsInstalled(f.css, f.js), false);
+  assert.equal(await f.builtInManager.install(f.css, f.js), true);
+  assert.equal(f.builtInManager.areEffectsInstalled(f.css, f.js), true);
+  assert.equal(f.commands.length, 0, 'Built-in mode must not invoke any third-party helper command');
+
+  await f.builtInManager.uninstall();
+  assert.equal(fs.readFileSync(f.html, 'utf8'), originalHtml);
+
+  // Missing workbench.html reports error and offers Custom CSS fallback
+  fs.unlinkSync(f.html);
+  assert.equal(await f.builtInManager.install(f.css, f.js), false);
+  assert.equal(f.errors.length, 1);
 });
 
 test('configured paths do not count as an installed update when injected content is stale', (t) => {
   const f = installationFixture(t);
-  fs.writeFileSync(f.html, '<style>.old-effects {}</style><script>/* old particles */</script>');
+  fs.writeFileSync(f.html, '<html><head><style>.old-effects {}</style><script>/* old particles */</script></head></html>');
   assert.equal(f.manager.areEffectsInstalled(f.css, f.js), false);
   f.inject();
   assert.equal(f.manager.areEffectsInstalled(f.css, f.js), true);
@@ -163,7 +257,7 @@ test('configured paths do not count as an installed update when injected content
 test('areEffectsInstalled checks all candidate workbench HTML files rather than stopping at the first unpatched one', (t) => {
   const f = installationFixture(t);
   const esmHtml = path.join(path.dirname(f.html), 'workbench.esm.html');
-  fs.writeFileSync(esmHtml, '<html><body>unused esm stub</body></html>');
+  fs.writeFileSync(esmHtml, '<html><head></head><body>unused esm stub</body></html>');
   f.inject(f.html);
   assert.equal(f.manager.areEffectsInstalled(f.css, f.js), true);
 });
@@ -177,7 +271,7 @@ test('missing imports require repair even when old content remains injected', (t
 
 test('a helper command that silently fails must not report installation success', async (t) => {
   const f = installationFixture(t);
-  fs.writeFileSync(f.html, '<head></head>');
+  fs.writeFileSync(f.html, '<html><head></head></html>');
   assert.equal(await f.manager.install(f.css, f.js, true), false);
   assert.equal(f.errors.length, 1);
   f.vscode.commands.executeCommand = async () => f.inject();
@@ -260,6 +354,7 @@ test('extension activation skips current injections, avoids APC startup reinstal
       }
     }
 
+    const nudgeCalls = [];
     const ext = loadTsModule('src/extension.ts', {
       vscode,
       './cssGenerator': {
@@ -267,10 +362,20 @@ test('extension activation skips current injections, avoids APC startup reinstal
         getOutputDir: () => '/tmp',
       },
       './installManager': {
-        InstallationManager: Manager,
-        InstallMethod: { CustomCSS: 'Custom CSS and JS', ApcCustomize: 'Apc Customize UI++' },
+        InstallationManager: Object.assign(Manager, {
+          detectDefaultMethod: () => 'Built-in',
+        }),
+        InstallMethod: {
+          BuiltIn: 'Built-in',
+          CustomCSS: 'Custom CSS and JS',
+          ApcCustomize: 'Apc Customize UI++',
+        },
       },
-      './ratingNudge': { maybeShowRatingNudge() {} },
+      './ratingNudge': {
+        maybeShowRatingNudge(_ctx, active) {
+          nudgeCalls.push(active);
+        },
+      },
     });
 
     await ext.activate({
@@ -282,20 +387,23 @@ test('extension activation skips current injections, avoids APC startup reinstal
       extension: { packageJSON: { version: 'test' } },
     });
 
-    return { events, state, statusBar, registeredCommands, configListeners, settings };
+    return { events, state, statusBar, registeredCommands, configListeners, settings, nudgeCalls };
   }
 
-  // 1. Current injection is skipped
+  // 1. Current injection is skipped and marks effectsActive=true for ratingNudge
   const current = await boot({ installed: true });
   assert.equal(current.events.installs, 0);
   assert.equal(current.events.messages.length, 0);
+  assert.deepEqual(current.nudgeCalls, [true]);
 
-  // 2. Stale injection installs once and prompts reload
+  // 2. Stale injection installs once, includes one-time corrupt banner tip, and passes effectsActive=false to ratingNudge
   const stale = await boot({ installed: false });
   assert.equal(stale.events.installs, 1);
   assert.equal(stale.events.messages.length, 1);
   assert.match(stale.events.messages[0], /Reload this window/);
+  assert.match(stale.events.messages[0], /corrupt installation/);
   assert.deepEqual(stale.events.commands, ['workbench.action.reloadWindow']);
+  assert.deepEqual(stale.nudgeCalls, [false]);
 
   // 3. Failed install does NOT prompt reload
   const failed = await boot({ installed: false, succeeds: false });
@@ -364,6 +472,7 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
 
   // Defaults + slow speed
   const full = generate({ animationSpeed: 'slow' });
+  assert.match(full.css, /^:root, \.monaco-workbench \{/);
   assert.match(full.css, /--fx-workbench-duration: 390ms/);
   assert.match(full.css, /--fx-editor-duration: 300ms/);
   assert.match(full.css, /--fx-speed: 210ms/);
@@ -371,7 +480,86 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   new vm.Script(full.js);
   assert.ok(full.js.includes('"workbenchMotion"'));
   assert.ok(full.js.includes('"editorTransitions"'));
+  assert.ok(full.js.includes('"tabMotion"'));
+  assert.ok(full.js.includes('"sidebarMotion"'));
+  assert.ok(full.js.includes('"smoothMode"'));
+  assert.ok(full.js.includes('"themeAccent"'));
+  assert.ok(full.js.includes('"terminalTextMotion"'));
+  assert.ok(full.js.includes('"cursorSmear"'), 'default cursor.trail mounts the glowing comet trail alongside smooth cursor');
+  assert.ok(!full.js.includes('"windowBlur"'), 'windowBlur only mounts when focusDimming trigger uses it');
+  assert.ok(full.js.includes('"fx-cursor-smooth"'));
+  assert.ok(full.js.includes('"fx-cursor-comet"'));
+  assert.ok(full.js.includes('"fx-auto-accent"'));
+  assert.ok(full.js.includes('"fx-smooth-mode"'));
+  assert.ok(full.js.includes('"fx-list-scroll-scale"'));
+  assert.ok(!full.js.includes('"fx-list-scroll-no-explorer"'), 'Explorer included in listScrolling by default');
+  assert.ok(full.js.includes('"fx-active-list-scale"'));
+  assert.ok(full.js.includes('"fx-popups"'));
+  assert.ok(full.js.includes('"fx-sidebar-motion"'));
   assert.ok(full.js.includes('"fx-terminal-panel-glow"'));
+  assert.ok(full.js.includes('"fx-terminal-text-motion"'));
+  assert.ok(full.js.includes('"fx-terminal-text-glow"'));
+  assert.ok(full.js.includes('"fx-terminal-cursor-trail"'));
+  assert.match(full.css, /--fx-smooth-mode-duration: 300ms;/);
+  assert.ok(full.css.includes('.fx-popups .monaco-editor .suggest-widget'));
+  assert.ok(!full.css.includes('.suggest-widget .monaco-list-row.focused'), 'popups must not duplicate uiPolish row focus');
+  assert.ok(full.css.includes('.fx-list-scroll-scale'));
+  assert.ok(full.css.includes('.fx-active-list-scale'));
+  assert.ok(full.css.includes('.fx-smooth-mode:not(.fx-sash-dragging)'));
+  assert.ok(full.css.includes('.fx-cursor-smooth .monaco-editor .cursor {\n    transition: all '));
+  assert.ok(full.css.includes('.monaco-workbench.floating-panels .part.panel:focus-within'));
+  assert.ok(full.css.includes('--modern-ui-connected-tab-border: transparent !important;'));
+  assert.ok(full.css.includes('inset 0 0 0 1px var(--fx-accent), 0 3px 12px var(--fx-glow)'));
+  assert.ok(full.css.includes('.notification-list-item-buttons-container'));
+  assert.ok(full.css.includes('.tab:not(.active):not(.selected):hover > .tab-fill'));
+  assert.ok(full.css.includes('.process-explorer .monaco-list-row:is(:hover, .focused)'));
+  assert.ok(full.css.includes('.composite-bar-container {\n    min-width: 0;\n    overflow: hidden;'));
+  assert.ok(full.css.includes('.fx-terminal-line-reveal'));
+  assert.ok(full.css.includes('.fx-terminal-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) .xterm-rows span'));
+
+  // Disabling cursor.trail keeps smooth cursor without mounting cursorSmear
+  const noTrail = generate({ 'cursor.trail': false });
+  const noTrailCfg = JSON.parse(noTrail.js.match(/const cfg = (\{[^\n]+\});/)[1]);
+  assert.ok(noTrailCfg.classes.includes('fx-cursor-smooth'));
+  assert.ok(!noTrailCfg.classes.includes('fx-cursor-comet'));
+  assert.ok(!noTrailCfg.modules.includes('cursorSmear'));
+
+  // Opt-in cursor smear options, 3D tab flip, Explorer list-scroll opt-out, and OS window-blur focus dimming
+  const customized = generate({
+    'cursor.style': 'smear',
+    'cursor.smearShape': 'block',
+    'cursor.smearColor': '#ff00aa',
+    'cursor.smearTrailLength': 14,
+    'tabs.style': 'flip',
+    'listScrolling.includeExplorer': false,
+    'uiPolish.accentColor': '#a78bfa',
+    'focusDimming.enabled': true,
+    'focusDimming.mode': 'Everything But Editor',
+    'focusDimming.trigger': 'windowBlur',
+  });
+  assert.ok(customized.js.includes('"cursorSmear"'));
+  assert.ok(customized.js.includes('"fx-cursor-smear-block"'));
+  assert.ok(customized.js.includes('"fx-tabs-flip"'));
+  assert.ok(customized.js.includes('"fx-list-scroll-no-explorer"'));
+  const customCfg = JSON.parse(customized.js.match(/const cfg = (\{[^\n]+\});/)[1]);
+  assert.ok(!customCfg.modules.includes('themeAccent'), 'explicit accent color skips auto themeAccent');
+  assert.ok(!customCfg.classes.includes('fx-auto-accent'), 'explicit accent color skips fx-auto-accent class');
+  assert.ok(customized.js.includes('"windowBlur"'));
+  assert.ok(customized.js.includes('"fx-dim-everythingbuteditor"'));
+  assert.ok(customized.js.includes('"fx-dim-trigger-windowblur"'));
+  assert.ok(!customized.js.includes('"fx-dim-panel-active"'), 'windowBlur alone does not suppress pane terminal dimming');
+  assert.match(customized.css, /--fx-cursor-smear-color: #ff00aa;/);
+  assert.match(customized.css, /--fx-cursor-smear-length: 14;/);
+  assert.ok(customized.css.includes('fx-tab-flip-in'));
+
+  // Pane-triggered panel focus dimming emits fx-dim-panel-active to prevent terminal double-dimming
+  const paneDim = generate({
+    'focusDimming.enabled': true,
+    'focusDimming.mode': 'Full Window',
+    'focusDimming.trigger': 'pane',
+  });
+  assert.ok(paneDim.js.includes('"fx-dim-panel-active"'));
+  assert.ok(!paneDim.js.includes('"windowBlur"'));
 
   // Previously dead / broken settings now wired properly:
   const wired = generate({
@@ -396,7 +584,7 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   });
   assert.ok(!injected.css.includes('alert(1)</script>') || !/<\/\s*style/i.test(injected.css));
   assert.ok(!/<\/\s*style/i.test(injected.css), 'closing </style> tag must be neutralized');
-  assert.match(injected.css, /--fx-accent: var\(--vscode-focusBorder, #00bfff\);/);
+  assert.match(injected.css, /--fx-accent: var\(--fx-accent-resolved, var\(--vscode-focusBorder, #00bfff\)\);/);
 
   // Feature toggles
   const disabled = generate({
@@ -415,12 +603,18 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   assert.ok(!activityOnly.js.includes('"workbenchMotion"'));
   assert.ok(activityOnly.css.includes('.fx-terminal-activity-light'));
 
+  // Active-line glow can be disabled independently of syntax token glow, and Output panel lines inherit listScrolling
+  const syntaxOnlyGlow = generate({ 'glow.activeLine': false });
+  assert.ok(!syntaxOnlyGlow.js.includes('"fx-active-line-glow"'));
+  assert.ok(syntaxOnlyGlow.js.includes('"fx-syntax-glow"'));
+  assert.ok(syntaxOnlyGlow.css.includes('.pane-body.output-view .monaco-editor .view-lines > .view-line'));
+
   const masterOff = generate({ enabled: false });
   assert.equal(masterOff.css, '');
   assert.equal(masterOff.js, '');
 });
 
-test('ratingNudge respects day/activation thresholds, Remind Me Later reset, and permanent dismissal', async () => {
+test('ratingNudge ignores inactive sessions, respects 3-day/3-session thresholds, Remind Me Later reset, and permanent dismissal', async () => {
   const state = new Map();
   let nextChoice = 'Remind Me Later';
   const openedUrls = [];
@@ -444,24 +638,29 @@ test('ratingNudge respects day/activation thresholds, Remind Me Later reset, and
     },
   };
 
-  // First activation sets installDate, count=1 -> below threshold
-  await maybeShowRatingNudge(ctx);
+  // Inactive sessions must NEVER count or prompt
+  for (let i = 0; i < 5; i++) await maybeShowRatingNudge(ctx, false);
+  assert.equal(shown, 0);
+  assert.equal(state.get('vscodeFX.activationCount'), undefined);
+
+  // First active session sets installDate, count=1 -> below threshold
+  await maybeShowRatingNudge(ctx, true);
   assert.equal(shown, 0);
 
-  // Backdate installDate by 4 days and trigger 4 more activations -> triggers on 5th
+  // Backdate installDate by 4 days and trigger 2 more active sessions -> triggers on 3rd
   state.set('vscodeFX.installDate', Date.now() - 4 * 86400 * 1000);
-  for (let i = 0; i < 4; i++) await maybeShowRatingNudge(ctx);
+  for (let i = 0; i < 2; i++) await maybeShowRatingNudge(ctx, true);
   assert.equal(shown, 1);
   assert.equal(state.get('vscodeFX.activationCount'), 0, 'Remind Me Later resets activation count');
 
-  // Another 5 activations with Rate It opens external URL and permanently dismisses
+  // Another 3 active sessions with Rate It opens external URL and permanently dismisses
   nextChoice = 'Rate It';
-  for (let i = 0; i < 5; i++) await maybeShowRatingNudge(ctx);
+  for (let i = 0; i < 3; i++) await maybeShowRatingNudge(ctx, true);
   assert.equal(shown, 2);
   assert.equal(openedUrls.length, 1);
   assert.equal(state.get('vscodeFX.nudgeDismissed'), true);
 
   // Never shows again once dismissed
-  for (let i = 0; i < 6; i++) await maybeShowRatingNudge(ctx);
+  for (let i = 0; i < 4; i++) await maybeShowRatingNudge(ctx, true);
   assert.equal(shown, 2);
 });

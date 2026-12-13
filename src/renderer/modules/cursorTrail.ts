@@ -4,14 +4,16 @@ import { FxDisposable, RectBox } from "../types";
 const MAX_GHOSTS = 6;
 
 /**
- * Event-driven cursor trail.
- * Spawns fading ghost copies only when an editor cursor actually moves —
- * zero idle requestAnimationFrame polling, split-editor aware, and WAAPI-driven.
+ * Event-driven cursor trail (DOM ghost afterimages).
+ * Samples across a bounded glide window after cursor activity so gliding CSS
+ * transitions leave a smooth streak of fading ghosts, then stops rAF completely
+ * once settled (zero idle polling).
  */
 export function mountCursorTrail(runtime: WorkbenchRuntime): FxDisposable {
   const lastRects = new WeakMap<Element, RectBox>();
   const ghosts = new Map<HTMLDivElement, Animation>();
-  let pendingEditor: Element | null = null;
+  let activeEditor: Element | null = null;
+  let watchUntil = 0;
   let frame: number | undefined;
   let disposed = false;
 
@@ -22,6 +24,11 @@ export function mountCursorTrail(runtime: WorkbenchRuntime): FxDisposable {
   }
 
   function clear(): void {
+    watchUntil = 0;
+    if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+    }
     for (const ghost of Array.from(ghosts.keys())) removeGhost(ghost);
   }
 
@@ -42,10 +49,10 @@ export function mountCursorTrail(runtime: WorkbenchRuntime): FxDisposable {
       position: "fixed",
       left: `${rect.left}px`,
       top: `${rect.top}px`,
-      width: `${rect.width}px`,
+      width: `${Math.max(rect.width, 2)}px`,
       height: `${rect.height}px`,
       background: accent,
-      opacity: "0.5",
+      opacity: "0.55",
       pointerEvents: "none",
       zIndex: "2147483646",
       boxShadow: `0 0 6px ${accent}`,
@@ -53,7 +60,7 @@ export function mountCursorTrail(runtime: WorkbenchRuntime): FxDisposable {
     });
     document.body.appendChild(ghost);
 
-    const animation = ghost.animate([{ opacity: 0.5 }, { opacity: 0 }], {
+    const animation = ghost.animate([{ opacity: 0.55 }, { opacity: 0 }], {
       duration,
       easing: "ease-out",
     });
@@ -63,32 +70,45 @@ export function mountCursorTrail(runtime: WorkbenchRuntime): FxDisposable {
     };
   }
 
-  function sampleCursor(editor: Element): void {
-    if (!runtime.isMotionAllowed(editor) || !editor.isConnected) return;
+  function sampleCursor(editor: Element): boolean {
+    if (!runtime.isMotionAllowed(editor) || !editor.isConnected) return false;
     const cursor = editor.querySelector(".cursor");
-    const rect = runtime.getRect(cursor);
-    if (!rect) return;
+    const rect = runtime.getRect(cursor, 0);
+    if (!rect) return false;
 
     const previous = lastRects.get(editor);
+    let moved = false;
     if (
       previous &&
-      (Math.abs(rect.left - previous.left) > 1 || Math.abs(rect.top - previous.top) > 1)
+      (Math.abs(rect.left - previous.left) > 2 || Math.abs(rect.top - previous.top) > 2)
     ) {
       spawnGhost(previous, editor);
+      moved = true;
     }
     lastRects.set(editor, rect);
+    return moved;
   }
 
-  function scheduleSample(editor: Element | null): void {
+  function tick(): void {
+    frame = undefined;
+    if (disposed || !activeEditor?.isConnected) {
+      watchUntil = 0;
+      return;
+    }
+    sampleCursor(activeEditor);
+    if (runtime.now() < watchUntil) {
+      frame = requestAnimationFrame(tick);
+    }
+  }
+
+  function armWatch(editor: Element | null): void {
     if (disposed || !editor || !runtime.isMotionAllowed(editor)) return;
-    pendingEditor = editor;
-    if (frame !== undefined) return;
-    frame = requestAnimationFrame(() => {
-      frame = undefined;
-      const target = pendingEditor;
-      pendingEditor = null;
-      if (target && !disposed) sampleCursor(target);
-    });
+    activeEditor = editor;
+    const duration = runtime.getDuration("--fx-cursor-trail-duration", 350, 80, 1200);
+    watchUntil = Math.max(watchUntil, runtime.now() + duration + 40);
+    if (frame === undefined) {
+      frame = requestAnimationFrame(tick);
+    }
   }
 
   function resolveEditorFromEvent(event: Event): Element | null {
@@ -102,7 +122,7 @@ export function mountCursorTrail(runtime: WorkbenchRuntime): FxDisposable {
       type,
       (event) => {
         const editor = resolveEditorFromEvent(event);
-        if (editor) scheduleSample(editor);
+        if (editor) armWatch(editor);
       },
       options
     );
@@ -118,7 +138,7 @@ export function mountCursorTrail(runtime: WorkbenchRuntime): FxDisposable {
         if (target.matches(".cursor") || target.closest(".cursors-layer")) {
           const editor = target.closest(".monaco-editor");
           if (editor) {
-            scheduleSample(editor);
+            armWatch(editor);
             return;
           }
         }
@@ -132,11 +152,7 @@ export function mountCursorTrail(runtime: WorkbenchRuntime): FxDisposable {
       disposed = true;
       for (const sub of subs) sub.dispose();
       subs.length = 0;
-      if (frame !== undefined) {
-        cancelAnimationFrame(frame);
-        frame = undefined;
-      }
-      pendingEditor = null;
+      activeEditor = null;
       clear();
     },
   };

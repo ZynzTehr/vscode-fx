@@ -1,0 +1,6 @@
+/* VS Code FX — Sidebar View & Accordion Polish */
+
+/* Smooth chevron rotation on collapsible sidebar sections */
+.fx-sidebar-motion .monaco-workbench .pane > .pane-header .twisty-container {
+    transition: transform var(--fx-speed, 140ms) cubic-bezier(.2, .8, .2, 1);
+}

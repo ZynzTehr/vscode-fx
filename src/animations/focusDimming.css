@@ -1,31 +1,94 @@
-/* VS Code FX — Focus Dimming */
+/* VS Code FX — Focus Dimming
+   Supports internal pane focus dimming (`pane`), OS window-blur dimming (`windowBlur`),
+   or both (`both`). Hovering a dimmed pane temporarily restores readability. */
+
+/* === Pane-focus dimming (`pane` or `both`) === */
 
 /* Window mode — dim unfocused editor groups */
-.fx-dim-window .monaco-workbench .part.editor .editor-group-container:not(:focus-within) {
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-window .monaco-workbench .part.editor .editor-group-container:not(:focus-within):not(:hover) {
     opacity: var(--fx-dim-amount, 0.4);
     transition: opacity var(--fx-dim-duration, 200ms) ease !important;
 }
-.fx-dim-window .monaco-workbench .part.editor .editor-group-container:focus-within {
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-window .monaco-workbench .part.editor .editor-group-container:is(:focus-within, :hover) {
     opacity: 1;
     transition: opacity var(--fx-dim-duration, 200ms) ease !important;
 }
 
 /* Column mode — dim unfocused columns */
-.fx-dim-column .monaco-workbench .part.editor .split-view-view:not(:focus-within) {
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-column .monaco-workbench .part.editor .split-view-view:not(:focus-within):not(:hover) {
     opacity: var(--fx-dim-amount, 0.4);
     transition: opacity var(--fx-dim-duration, 200ms) ease !important;
 }
-.fx-dim-column .monaco-workbench .part.editor .split-view-view:focus-within {
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-column .monaco-workbench .part.editor .split-view-view:is(:focus-within, :hover) {
     opacity: 1;
     transition: opacity var(--fx-dim-duration, 200ms) ease !important;
 }
 
-/* Full Window mode — dim everything except focused element */
-.fx-dim-fullwindow .monaco-workbench .part:not(:focus-within) {
+/* Full Window mode — dim every unfocused workbench part */
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-fullwindow .monaco-workbench .part:not(:focus-within):not(:hover) {
     opacity: var(--fx-dim-amount, 0.4);
     transition: opacity var(--fx-dim-duration, 200ms) ease !important;
 }
-.fx-dim-fullwindow .monaco-workbench .part:focus-within {
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-fullwindow .monaco-workbench .part:is(:focus-within, :hover) {
     opacity: 1;
     transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+
+/* Editor Focus mode — gently dim sidebar & bottom panel while coding in the editor */
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-editorfocus .monaco-workbench:has(.part.editor:focus-within) :is(.part.sidebar, .part.auxiliarybar, .part.panel):not(:hover) {
+    opacity: var(--fx-dim-amount, 0.55);
+    transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-editorfocus .monaco-workbench :is(.part.sidebar, .part.auxiliarybar, .part.panel):is(:focus-within, :hover) {
+    opacity: 1;
+    transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+
+/* Everything But Editor — dim all non-editor parts when unfocused */
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-everythingbuteditor .monaco-workbench .part:not(.editor):not(:focus-within):not(:hover) {
+    opacity: var(--fx-dim-amount, 0.4);
+    transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-everythingbuteditor .monaco-workbench .part:not(.editor):is(:focus-within, :hover) {
+    opacity: 1;
+    transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+
+/* Everything But Terminal — dim all non-panel parts when unfocused */
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-everythingbutterminal .monaco-workbench .part:not(.panel):not(:focus-within):not(:hover) {
+    opacity: var(--fx-dim-amount, 0.4);
+    transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-everythingbutterminal .monaco-workbench .part:not(.panel):is(:focus-within, :hover) {
+    opacity: 1;
+    transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+
+/* Everything But Editor and Terminal — dim chrome/sidebars when unfocused */
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-everythingbuteditorandterminal .monaco-workbench .part:not(.editor):not(.panel):not(:focus-within):not(:hover) {
+    opacity: var(--fx-dim-amount, 0.4);
+    transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+:is(.fx-dim-trigger-pane, .fx-dim-trigger-both).fx-dim-everythingbuteditorandterminal .monaco-workbench .part:not(.editor):not(.panel):is(:focus-within, :hover) {
+    opacity: 1;
+    transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+
+/* === OS window-blur dimming (`windowBlur` or `both`) === */
+
+:is(.fx-dim-trigger-windowblur, .fx-dim-trigger-both) .monaco-workbench .part {
+    transition: opacity var(--fx-dim-duration, 200ms) ease !important;
+}
+
+.fx-window-blurred:is(.fx-dim-trigger-windowblur, .fx-dim-trigger-both):is(.fx-dim-window, .fx-dim-column, .fx-dim-fullwindow) .monaco-workbench .part {
+    opacity: var(--fx-dim-amount, 0.4);
+}
+.fx-window-blurred:is(.fx-dim-trigger-windowblur, .fx-dim-trigger-both):is(.fx-dim-editorfocus, .fx-dim-everythingbuteditor) .monaco-workbench .part:not(.editor) {
+    opacity: var(--fx-dim-amount, 0.4);
+}
+.fx-window-blurred:is(.fx-dim-trigger-windowblur, .fx-dim-trigger-both).fx-dim-everythingbutterminal .monaco-workbench .part:not(.panel) {
+    opacity: var(--fx-dim-amount, 0.4);
+}
+.fx-window-blurred:is(.fx-dim-trigger-windowblur, .fx-dim-trigger-both).fx-dim-everythingbuteditorandterminal .monaco-workbench .part:not(.editor):not(.panel) {
+    opacity: var(--fx-dim-amount, 0.4);
 }

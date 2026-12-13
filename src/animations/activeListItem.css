@@ -1,0 +1,23 @@
+/* VS Code FX — Active List Item
+   Scale or indent motion on focused, selected, or hovered list items across
+   Explorer, Command Palette, Process Explorer, Search, Extensions, Settings,
+   Outline, and Suggest. Uses standalone CSS scale/translate on direct row
+   children (> *) so the outer .monaco-list-row stays aligned with Explorer's
+   focus beam while skipping notifications, terminal tabs, and rename inputs. */
+
+@media (prefers-reduced-motion: no-preference) {
+    .fx-active-list-scale .monaco-workbench .monaco-list-row:not(.notifications-list-container *):not(.part.panel .tabs-list *) > * {
+        transform-origin: left center;
+        transition: scale var(--fx-speed, 140ms) cubic-bezier(.2, .8, .2, 1);
+    }
+    .fx-active-list-scale .monaco-workbench .monaco-list-row:is(.focused, .selected, :hover):not(:has(input, textarea)):not(.notifications-list-container *):not(.part.panel .tabs-list *) > * {
+        scale: 1.03;
+    }
+
+    .fx-active-list-indent .monaco-workbench .monaco-list-row:not(.notifications-list-container *):not(.part.panel .tabs-list *) > * {
+        transition: translate var(--fx-speed, 140ms) cubic-bezier(.2, .8, .2, 1);
+    }
+    .fx-active-list-indent .monaco-workbench .monaco-list-row:is(.focused, .selected, :hover):not(:has(input, textarea)):not(.notifications-list-container *):not(.part.panel .tabs-list *) > * {
+        translate: 8px 0;
+    }
+}

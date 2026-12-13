@@ -1,5 +1,68 @@
 # Changelog
 
+## 1.8.0 - 2026-12-13
+
+- Add built-in CSP-safe workbench injection as the default install method (no
+  third-party helper extension required; keeps VS Code's CSP and Trusted Types
+  intact, auto-reapplies after VS Code updates, and restores `workbench.html`
+  byte-for-byte on disable/uninstall).
+- Add Smooth Mode layout transitions (`vscodeFX.smoothMode.*`, default on)
+  across split views, sidebars, bottom panel, editor splits, and accordion
+  panes, automatically pausing while dragging `.monaco-sash` dividers so
+  manual resizing never lags.
+- Add list-row scroll animations (`vscodeFX.listScrolling.*`, default on,
+  including Explorer with `listScrolling.includeExplorer` and the Output panel
+  log view) and active list-item scale/indent motion
+  (`vscodeFX.activeListItem.*`, default on), excluding notifications, terminal
+  tabs, and inline rename inputs.
+- Add `vscodeFX.glow.activeLine` (default on) so active-line box glow can be
+  disabled independently from syntax token glow (`vscodeFX.glow.syntaxTokens`).
+- Add automatic opaque theme-accent resolution (`themeAccent`) so themes with
+  transparent `--vscode-focusBorder` values (such as `#00bfff00` or
+  `#00000000`) keep glows, borders, ripples, and focus beams visible and track
+  live theme changes.
+- Add clean-room motion for context menus, IntelliSense autocomplete, hover
+  tooltips, Find/Replace, and Peek views (`vscodeFX.popups.enabled`).
+- Add 3D `flip` tab entrance (`vscodeFX.tabs.style`) and FLIP horizontal
+  sliding for surviving tabs when opening, closing, or reordering tabs.
+- Add an event-driven glowing comet cursor trail (`vscodeFX.cursor.trail`,
+  default on) that works alongside `smooth`, `smear`, or `fade` cursor styles
+  with shape, color, and trail-length controls, and restore multi-frame glide
+  sampling for `cursor.style: "trail"` (zero idle CPU once settled).
+- Add auto-detecting terminal console text animations (`terminal.textMotion`,
+  `terminal.textGlow`, `terminal.cursorTrail`): WebGL-compatible viewport
+  scroll glide, glowing row-reveal sweeps on new output, and a terminal cursor
+  trail by default, plus true WAAPI per-line `scale`/`slide`/`fade` animations
+  and neon text glow when `terminal.integrated.gpuAcceleration` is `"off"`.
+- Adapt modern VS Code UI polish: unify focus glow cleanly around rounded
+  floating panels, move the horizontal editor tab scrollbar to the bottom seam
+  so it never overlaps top tab lines, remove VS Code's gray connected-tab folder
+  border around panel header tabs, clear competing `.tab-fill` hover layers on
+  editor tabs, keep all four hover border edges visible on notification toast
+  buttons, and propagate resolved theme accents into Process Explorer and
+  floating windows.
+- Add sidebar view-switch and collapsible accordion section transitions
+  (`vscodeFX.sidebarMotion.enabled`), avoiding overlap with `smoothPanels`
+  open/close transitions.
+- Add hover-friendly focus dimming, OS window-blur focus dimming
+  (`vscodeFX.focusDimming.trigger`), and `Editor Focus`,
+  `Everything But Editor`, `Everything But Terminal`, and
+  `Everything But Editor and Terminal` modes without double-dimming terminals.
+- Fix frosted input box specificity so `vscodeFX.uiPolish.inputGlow` accent
+  rings stay visible on focused search and input boxes.
+- Add dynamic fallback discovery for moved `workbench.html` layouts, OS-specific
+  permission recovery prompts, and a one-time note on dismissing VS Code's
+  installation-integrity banner.
+- Add weekly GitHub Actions compatibility checks against upstream
+  `microsoft/vscode@main` `workbench.html` and an `ovsx:publish` script for
+  Open VSX.
+- Restrict the rating nudge to confirmed active sessions (3 days + 3 active
+  sessions) so users with incomplete setups are never prompted.
+- Preserve other Custom CSS/APC user imports when switching install methods, and
+  scope generated CSS variables to `.monaco-workbench` so theme-aware accents
+  resolve from `--vscode-focusBorder` instead of falling back to `#00bfff`.
+- Relicensed under the MIT License.
+
 ## 1.7.0 - 2026-12-13
 
 - Consolidate renderer scripts into a typed, bundled runtime

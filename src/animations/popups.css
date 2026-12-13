@@ -1,0 +1,76 @@
+/* VS Code FX — Popups, Menus, Autocomplete, Hovers, Find & Peek
+   Smooth entrance motion for workbench overlays without delaying input. */
+
+/* Context menus & dropdown menus */
+.fx-popups .monaco-workbench .context-view .monaco-menu-container,
+.fx-popups .monaco-workbench .monaco-dropdown-with-primary .monaco-menu-container {
+    transform-origin: top left;
+    animation: fx-popup-menu-in var(--fx-speed, 140ms) cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes fx-popup-menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* IntelliSense / autocomplete suggest widget */
+.fx-popups .monaco-editor .suggest-widget {
+    transform-origin: top left;
+    animation: fx-popup-rise-in var(--fx-speed, 140ms) cubic-bezier(.16, 1, .3, 1) both;
+}
+
+/* Editor hover tooltips & parameter hints */
+.fx-popups .monaco-editor .monaco-hover,
+.fx-popups .monaco-editor .parameter-hints-widget {
+    animation: fx-popup-rise-in var(--fx-speed, 140ms) cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes fx-popup-rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(5px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Find / Replace widget */
+.fx-popups .monaco-editor .find-widget.visible {
+    animation: fx-find-drop-in var(--fx-speed, 160ms) cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes fx-find-drop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Peek views (Peek Definition / References) */
+.fx-popups .monaco-editor .peekview-widget {
+    transform-origin: top center;
+    animation: fx-peek-open var(--fx-speed, 180ms) cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes fx-peek-open {
+    from {
+        opacity: 0;
+        transform: scaleY(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: scaleY(1);
+    }
+}
