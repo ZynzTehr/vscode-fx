@@ -1,0 +1,87 @@
+name: Bug report
+description: Report a broken effect, theme conflict, or installation issue
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Before filing, run **VS Code FX: Install / Reload Effects** and reload VS Code.
+        Remove any private paths, tokens, or project names from screenshots before attaching them.
+
+  - type: input
+    id: vscode_fx_version
+    attributes:
+      label: VS Code FX version
+      placeholder: e.g. 1.6.1
+    validations:
+      required: true
+
+  - type: input
+    id: vscode_version
+    attributes:
+      label: VS Code version
+      description: Mention the editor name if you are using a VS Code fork.
+      placeholder: e.g. 1.96.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+
+  - type: dropdown
+    id: helper
+    attributes:
+      label: CSS/JS helper extension
+      options:
+        - Custom CSS and JS Loader
+        - Apc Customize UI++
+        - Other / not sure
+    validations:
+      required: true
+
+  - type: input
+    id: theme
+    attributes:
+      label: Theme & icon pack
+      placeholder: e.g. Default Dark Modern / Catppuccin Icons
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug, which effect or setting is affected, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include steps, relevant `vscodeFX.*` settings, and any screenshots or console errors.
+      placeholder: |
+        1. Enable ...
+        2. Open ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-submission check
+      options:
+        - label: "I ran **VS Code FX: Install / Reload Effects** and reloaded VS Code."
+          required: true
+        - label: "I removed private information from any screenshots or logs."
+          required: false

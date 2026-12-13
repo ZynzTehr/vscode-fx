@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a new animation, setting, or quality-of-life improvement
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What area of VS Code should feel better?
+      description: Describe the interaction, workflow, or visual detail you want to improve.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Explain how the effect or setting should look, behave, and toggle.
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional context
+      description: Optional notes on reduced motion, high contrast, theme compatibility, or performance.
+    validations:
+      required: false

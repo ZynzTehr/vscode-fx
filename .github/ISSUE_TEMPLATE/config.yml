@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Compatibility & troubleshooting
+    url: https://github.com/ZynzTehr/vscode-fx#compatibility-and-troubleshooting
+    about: Check setup, helper reload steps, and known limitations before opening an issue.
