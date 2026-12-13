@@ -2,7 +2,7 @@
   "name": "vscode-fx",
   "displayName": "VS Code FX",
   "description": "Premium animations, neon glows, ripple effects, and smooth motion for VS Code: theme-aware and fully customizable",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/ZynzTehr/vscode-fx.git"
@@ -13,7 +13,7 @@
   ],
   "icon": "static/logo.png",
   "author": {
-    "name": ""
+    "name": "ZynzTehr"
   },
   "sponsor": {
     "url": "https://github.com/sponsors/ZynzTehr"
@@ -22,7 +22,7 @@
   "readme": "README.md",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
-    "vscode": "^1.74.0",
+    "vscode": "^1.80.0",
     "node": ">=22"
   },
   "categories": [
@@ -79,7 +79,8 @@
           "type": "boolean",
           "default": true,
           "description": "Master toggle: enable or disable all effects",
-          "order": 0
+          "order": 0,
+          "scope": "application"
         },
         "vscodeFX.installMethod": {
           "type": "string",
@@ -89,13 +90,15 @@
           ],
           "default": "Custom CSS and JS",
           "description": "Which helper extension to use for CSS injection",
-          "order": 1
+          "order": 1,
+          "scope": "application"
         },
         "vscodeFX.autoInstall": {
           "type": "boolean",
           "default": true,
           "description": "Automatically re-install effects when settings change",
-          "order": 2
+          "order": 2,
+          "scope": "application"
         },
         "vscodeFX.animationSpeed": {
           "type": "string",
@@ -111,19 +114,22 @@
           ],
           "default": "normal",
           "description": "Global animation speed multiplier",
-          "order": 3
+          "order": 3,
+          "scope": "application"
         },
         "vscodeFX.glow.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Neon glow on the active editor line",
-          "order": 10
+          "order": 10,
+          "scope": "application"
         },
         "vscodeFX.glow.syntaxTokens": {
           "type": "boolean",
           "default": true,
           "description": "Text-shadow glow on syntax-highlighted code tokens",
-          "order": 11
+          "order": 11,
+          "scope": "application"
         },
         "vscodeFX.glow.intensity": {
           "type": "string",
@@ -139,55 +145,64 @@
           ],
           "default": "normal",
           "description": "Glow brightness",
-          "order": 12
+          "order": 12,
+          "scope": "application"
         },
         "vscodeFX.glow.color": {
           "type": "string",
           "default": "",
           "description": "Custom glow color (hex). Leave empty to auto-detect from theme",
-          "order": 13
+          "order": 13,
+          "scope": "application"
         },
         "vscodeFX.ripples.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Material Design ripple effect on clicks (tabs, buttons, menus)",
-          "order": 20
+          "order": 20,
+          "scope": "application"
         },
         "vscodeFX.ripples.color": {
           "type": "string",
           "default": "",
           "description": "Custom ripple color (hex). Leave empty to auto-detect from theme",
-          "order": 21
+          "order": 21,
+          "scope": "application"
         },
         "vscodeFX.uiPolish.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Hover effects, accent highlights, and glow on UI elements",
-          "order": 30
+          "order": 30,
+          "scope": "application"
         },
         "vscodeFX.uiPolish.tabLift": {
           "type": "boolean",
           "default": true,
           "description": "Tabs lift slightly on hover",
-          "order": 31
+          "order": 31,
+          "scope": "application"
         },
         "vscodeFX.uiPolish.inputGlow": {
           "type": "boolean",
           "default": true,
           "description": "Glow on focused search boxes and input fields",
-          "order": 32
+          "order": 32,
+          "scope": "application"
         },
         "vscodeFX.uiPolish.accentColor": {
           "type": "string",
           "default": "",
           "description": "Custom UI accent color (hex). Leave empty to auto-detect from theme",
-          "order": 33
+          "order": 33,
+          "scope": "application"
         },
         "vscodeFX.cursor.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Smooth cursor movement animation",
-          "order": 40
+          "order": 40,
+          "scope": "application"
         },
         "vscodeFX.cursor.style": {
           "type": "string",
@@ -203,13 +218,15 @@
           ],
           "default": "smooth",
           "description": "Cursor animation style",
-          "order": 41
+          "order": 41,
+          "scope": "application"
         },
         "vscodeFX.scrolling.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Smooth scrolling animation in the editor",
-          "order": 50
+          "order": 50,
+          "scope": "application"
         },
         "vscodeFX.scrolling.style": {
           "type": "string",
@@ -223,13 +240,15 @@
           ],
           "default": "slide",
           "description": "Scrolling animation style",
-          "order": 51
+          "order": 51,
+          "scope": "application"
         },
         "vscodeFX.tabs.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Tab open/close animation",
-          "order": 60
+          "order": 60,
+          "scope": "application"
         },
         "vscodeFX.tabs.style": {
           "type": "string",
@@ -245,13 +264,15 @@
           ],
           "default": "slide",
           "description": "Tab animation style",
-          "order": 61
+          "order": 61,
+          "scope": "application"
         },
         "vscodeFX.editorTransitions.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Animate the code area when opening files or switching between open tabs",
-          "order": 62
+          "order": 62,
+          "scope": "application"
         },
         "vscodeFX.editorTransitions.openStyle": {
           "type": "string",
@@ -269,19 +290,22 @@
           ],
           "default": "slide",
           "description": "Transition when a new file opens, including Explorer previews",
-          "order": 63
+          "order": 63,
+          "scope": "application"
         },
         "vscodeFX.editorTransitions.tabCrossfade": {
           "type": "boolean",
           "default": true,
           "description": "Crossfade when switching between already-open file tabs, independently of the file-opening style",
-          "order": 64
+          "order": 64,
+          "scope": "application"
         },
         "vscodeFX.editorTransitions.accentSweep": {
           "type": "boolean",
           "default": true,
           "description": "A faint accent light along the editor's top edge when the displayed file changes",
-          "order": 65
+          "order": 65,
+          "scope": "application"
         },
         "vscodeFX.editorTransitions.duration": {
           "type": "number",
@@ -289,13 +313,15 @@
           "minimum": 80,
           "maximum": 500,
           "description": "Shared duration for file opening, tab crossfade, and the accent sweep, scaled by Animation Speed",
-          "order": 66
+          "order": 66,
+          "scope": "application"
         },
         "vscodeFX.commandPalette.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Command palette appearance animation",
-          "order": 70
+          "order": 70,
+          "scope": "application"
         },
         "vscodeFX.commandPalette.style": {
           "type": "string",
@@ -311,13 +337,15 @@
           ],
           "default": "fade",
           "description": "Command palette animation style",
-          "order": 71
+          "order": 71,
+          "scope": "application"
         },
         "vscodeFX.focusDimming.enabled": {
           "type": "boolean",
           "default": false,
           "description": "Dim unfocused editor panes and panels",
-          "order": 80
+          "order": 80,
+          "scope": "application"
         },
         "vscodeFX.focusDimming.amount": {
           "type": "number",
@@ -325,7 +353,8 @@
           "minimum": 0,
           "maximum": 100,
           "description": "Dimming intensity (0 = no dimming, 100 = fully dimmed)",
-          "order": 81
+          "order": 81,
+          "scope": "application"
         },
         "vscodeFX.focusDimming.mode": {
           "type": "string",
@@ -341,13 +370,15 @@
           ],
           "default": "Window",
           "description": "What to dim when focus changes",
-          "order": 82
+          "order": 82,
+          "scope": "application"
         },
         "vscodeFX.activeIndent.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Active line indent/highlight animation",
-          "order": 90
+          "order": 90,
+          "scope": "application"
         },
         "vscodeFX.activeIndent.style": {
           "type": "string",
@@ -363,43 +394,50 @@
           ],
           "default": "indent",
           "description": "Active line animation style",
-          "order": 91
+          "order": 91,
+          "scope": "application"
         },
         "vscodeFX.terminal.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Apply effects to the integrated terminal (glow, dimming, ripples)",
-          "order": 100
+          "order": 100,
+          "scope": "application"
         },
         "vscodeFX.terminal.focusDimming": {
           "type": "boolean",
           "default": true,
           "description": "Dim terminal when not focused",
-          "order": 101
+          "order": 101,
+          "scope": "application"
         },
         "vscodeFX.terminal.panelGlow": {
           "type": "boolean",
           "default": true,
           "description": "Glow on terminal panel border when focused",
-          "order": 102
+          "order": 102,
+          "scope": "application"
         },
         "vscodeFX.terminal.motion": {
           "type": "boolean",
           "default": true,
           "description": "Animate terminal sessions, splits, tab titles, focus sweeps and shell command completion (status colors require shell integration)",
-          "order": 103
+          "order": 103,
+          "scope": "application"
         },
         "vscodeFX.terminal.activity": {
           "type": "boolean",
           "default": true,
           "description": "Subtle caret, paste and new-line glows plus rate-limited output activity; paused in scrollback, selections, full-screen terminal apps and reduced-motion mode",
-          "order": 103.1
+          "order": 104,
+          "scope": "application"
         },
         "vscodeFX.workspaceMotion.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Animate editor splits, breadcrumb path changes and newly selected Find matches",
-          "order": 104
+          "order": 105,
+          "scope": "application"
         },
         "vscodeFX.workspaceMotion.duration": {
           "type": "number",
@@ -407,7 +445,8 @@
           "minimum": 100,
           "maximum": 500,
           "description": "Terminal and editor motion duration in milliseconds, scaled by Animation Speed",
-          "order": 105
+          "order": 106,
+          "scope": "application"
         },
         "vscodeFX.durations.cursor": {
           "type": "number",
@@ -415,7 +454,8 @@
           "minimum": 50,
           "maximum": 1000,
           "description": "Cursor animation duration (ms)",
-          "order": 110
+          "order": 120,
+          "scope": "application"
         },
         "vscodeFX.durations.scrolling": {
           "type": "number",
@@ -423,7 +463,8 @@
           "minimum": 50,
           "maximum": 1000,
           "description": "Scroll animation duration (ms)",
-          "order": 111
+          "order": 121,
+          "scope": "application"
         },
         "vscodeFX.durations.tabs": {
           "type": "number",
@@ -431,7 +472,8 @@
           "minimum": 50,
           "maximum": 1000,
           "description": "Tab animation duration (ms)",
-          "order": 112
+          "order": 122,
+          "scope": "application"
         },
         "vscodeFX.durations.commandPalette": {
           "type": "number",
@@ -439,7 +481,8 @@
           "minimum": 50,
           "maximum": 1000,
           "description": "Command palette animation duration (ms)",
-          "order": 113
+          "order": 123,
+          "scope": "application"
         },
         "vscodeFX.durations.focusDimming": {
           "type": "number",
@@ -447,7 +490,8 @@
           "minimum": 50,
           "maximum": 1000,
           "description": "Focus dimming transition duration (ms)",
-          "order": 114
+          "order": 124,
+          "scope": "application"
         },
         "vscodeFX.durations.uiPolish": {
           "type": "number",
@@ -455,14 +499,16 @@
           "minimum": 50,
           "maximum": 1000,
           "description": "Hover/focus effect speed (ms)",
-          "order": 115
+          "order": 125,
+          "scope": "application"
         },
         "vscodeFX.customCSS": {
           "type": "string",
           "default": "",
           "description": "Additional custom CSS to inject (advanced)",
           "editPresentation": "multilineText",
-          "order": 200
+          "order": 200,
+          "scope": "application"
         },
         "vscodeFX.preset": {
           "type": "string",
@@ -486,19 +532,22 @@
           ],
           "default": "none",
           "description": "Theme preset — sets all colors and glow intensities at once",
-          "order": 3
+          "order": 4,
+          "scope": "application"
         },
         "vscodeFX.particles.enabled": {
           "type": "boolean",
           "default": false,
           "description": "Particle bursts: tiny glowing dots spray from cursor on each keystroke",
-          "order": 50
+          "order": 43,
+          "scope": "application"
         },
         "vscodeFX.explorer.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Animate Explorer folder changes, new/deleted rows, and keyboard focus while retaining the existing glass and left glow",
-          "order": 51
+          "order": 107,
+          "scope": "application"
         },
         "vscodeFX.explorer.duration": {
           "type": "number",
@@ -506,62 +555,71 @@
           "minimum": 80,
           "maximum": 500,
           "description": "Explorer folder and row animation duration in milliseconds, scaled by Animation Speed",
-          "order": 51.1
+          "order": 108,
+          "scope": "application"
         },
         "vscodeFX.smoothPanels.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Smooth slide-in/out transitions when opening/closing panels (terminal, sidebar, explorer)",
-          "order": 51
+          "order": 109,
+          "scope": "application"
         },
         "vscodeFX.notifications.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Notification toasts slide in from the right with a glow border",
-          "order": 52
+          "order": 110,
+          "scope": "application"
         },
         "vscodeFX.bracketGlow.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Matching brackets glow and pulse when cursor is on a bracket",
-          "order": 53
+          "order": 92,
+          "scope": "application"
         },
         "vscodeFX.diffGlow.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Git diff lines glow green (added), red (removed), or accent (modified)",
-          "order": 54
+          "order": 93,
+          "scope": "application"
         },
         "vscodeFX.focusTunnel.enabled": {
           "type": "boolean",
           "default": false,
           "description": "Cinematic vignette darkening around screen edges, shifts with panel focus",
-          "order": 55
+          "order": 83,
+          "scope": "application"
         },
         "vscodeFX.minimapHeat.enabled": {
           "type": "boolean",
           "default": false,
           "description": "Minimap glows warmer in recently edited areas (experimental)",
-          "order": 56
+          "order": 94,
+          "scope": "application"
         },
         "vscodeFX.comboCounter.enabled": {
           "type": "boolean",
           "default": false,
           "description": "Typing combo counter: shows keystroke streak near cursor with tier escalation",
-          "order": 57
+          "order": 44,
+          "scope": "application"
         },
         "vscodeFX.cursorRipple.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Ripple effect blooms outward from the cursor when you click to place it in the editor",
-          "order": 58
+          "order": 42,
+          "scope": "application"
         }
       }
     }
   },
   "scripts": {
-    "test": "node --test tests/*.test.cjs",
-    "typecheck": "tsc --noEmit",
+    "test": "npm run compile && node --test tests/*.test.cjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.renderer.json --noEmit",
     "demo:prepare": "node scripts/prepare-demo.cjs",
     "demo:open": "node scripts/prepare-demo.cjs --launch",
     "vscode:prepublish": "npm run package",

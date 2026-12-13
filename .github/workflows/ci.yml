@@ -48,9 +48,9 @@ jobs:
           npm run typecheck
           ./node_modules/.bin/tsc -p demo/motion-lab/tsconfig.json
           shopt -s nullglob
-          js_files=(src/animations/*.js scripts/*.cjs)
+          js_files=(scripts/*.cjs)
           if [[ "${#js_files[@]}" -eq 0 ]]; then
-            echo "Expected JavaScript files in src/animations/ and scripts/" >&2
+            echo "Expected JavaScript files in scripts/" >&2
             exit 1
           fi
           for file in "${js_files[@]}"; do
@@ -68,4 +68,6 @@ jobs:
           vsix_path="${RUNNER_TEMP}/vscode-fx.vsix"
           ./node_modules/.bin/vsce package --out "$vsix_path"
           [[ -s dist/extension.js ]]
+          [[ -s dist/renderer.js ]]
+          node --check dist/renderer.js
           [[ -s "$vsix_path" ]]

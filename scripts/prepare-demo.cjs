@@ -14,12 +14,13 @@ const fixture = path.join(project, 'demo', 'motion-lab');
 const pkg = JSON.parse(fs.readFileSync(path.join(project, 'package.json'), 'utf8'));
 const fx = path.join(extensions, `${pkg.publisher.toLowerCase()}.${pkg.name}-${pkg.version}`);
 const settings = JSON.parse(fs.readFileSync(path.join(project, 'demo', 'capture-settings.json'), 'utf8'));
-if (!fs.existsSync(path.join(project, 'dist', 'extension.js'))) {
+if (!fs.existsSync(path.join(project, 'dist', 'extension.js')) ||
+    !fs.existsSync(path.join(project, 'dist', 'renderer.js'))) {
   throw new Error('Build the extension first with npm run package.');
 }
 fs.mkdirSync(path.join(profile, 'User'), { recursive: true });
 fs.mkdirSync(fx, { recursive: true });
-for (const file of ['package.json', 'README.md', 'LICENSE', 'static/logo.png', 'dist/extension.js']) {
+for (const file of ['package.json', 'README.md', 'LICENSE', 'static/logo.png', 'dist/extension.js', 'dist/renderer.js']) {
   const target = path.join(fx, file);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.copyFileSync(path.join(project, file), target);

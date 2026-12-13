@@ -3,11 +3,16 @@
 tests/**
 .vscode-test/**
 src/*.ts
+src/renderer/**
 node_modules/**
 .gitignore
 tsconfig.json
+tsconfig.*.json
 webpack.config.js
 BUILD_HANDOFF.md
+prompt-log.md
+.prompt-log.flock
+*.flock
 **/*.ts
 **/*.map
 MyNewAgent/**
@@ -18,5 +23,11 @@ feature-ideas.txt
 
 demo/**
 scripts/**
+portfolio.webp
+static/hero.jpg
+static/feature-glow.jpg
+static/feature-ui.jpg
+static/header.svg
+static/demos/motion-lab.mp4
 static/demos/README.md
 .markdownlint.json

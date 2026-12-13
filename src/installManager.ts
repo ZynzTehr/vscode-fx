@@ -33,6 +33,82 @@ const METHOD_MAP: Record<InstallMethod, MethodConfig> = {
   },
 };
 
+const WORKBENCH_DIRS = [
+  "electron-browser/workbench",
+  "electron-browser",
+  "electron-sandbox/workbench",
+  "electron-sandbox",
+];
+
+const WORKBENCH_FILES = [
+  "workbench-dev.html",
+  "workbench.esm.html",
+  "workbench.html",
+  "workbench-apc-extension.html",
+];
+
+/**
+ * Convert an OS file path to a properly percent-encoded file:// URI.
+ * Handles spaces, `#`, `%`, Unix paths, and Windows drive letters.
+ */
+export function toFileUri(filePath: string): string {
+  const normalized = filePath.replace(/\\/g, "/");
+
+  // Windows drive letter: C:/Users/John Doe/fx.css -> file:///C:/Users/John%20Doe/fx.css
+  if (/^[A-Za-z]:\//.test(normalized)) {
+    const drive = normalized.slice(0, 2);
+    const rest = normalized
+      .slice(3)
+      .split("/")
+      .map((segment) => encodeURIComponent(segment))
+      .join("/");
+    return `file:///${drive}/${rest}`;
+  }
+
+  // Unix/macOS: /Users/John Doe/fx.css -> file:///Users/John%20Doe/fx.css
+  if (normalized.startsWith("/")) {
+    const rest = normalized
+      .slice(1)
+      .split("/")
+      .map((segment) => encodeURIComponent(segment))
+      .join("/");
+    return `file:///${rest}`;
+  }
+
+  const encoded = normalized
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  return `file:///${encoded}`;
+}
+
+/**
+ * Identify whether an import URI belongs to VS Code FX (current or legacy install),
+ * without matching unrelated user files like `sfx.css` or `my-fx.js`.
+ */
+export function isManagedImportUri(uri: string, managedUris: readonly string[] = []): boolean {
+  if (managedUris.includes(uri)) return true;
+
+  let decoded = uri;
+  try {
+    decoded = decodeURIComponent(uri);
+  } catch {
+    // Keep original URI if malformed percent encoding
+  }
+  const clean = decoded.split(/[?#]/)[0].replace(/\\/g, "/").toLowerCase();
+
+  if (!/\/fx\.(?:css|js)$/.test(clean)) {
+    return false;
+  }
+
+  return (
+    clean.includes("vscodefx.vscode-fx") ||
+    clean.includes("vscode-fx") ||
+    clean.includes("vscode-animations") ||
+    /\/dist\/fx\.(?:css|js)$/.test(clean)
+  );
+}
+
 export class InstallationManager {
   private method: InstallMethod;
 
@@ -45,47 +121,53 @@ export class InstallationManager {
     return METHOD_MAP[this.method];
   }
 
-  /** Convert an OS file path to a file:// URI */
-  private toFileUri(filePath: string): string {
-    // Normalize path separators to forward slashes
-    let normalized = filePath.replace(/\\/g, "/");
-
-    // Windows drive letter: C:/... → file:///C:/...
-    if (/^[A-Za-z]:\//.test(normalized)) {
-      return `file:///${normalized}`;
-    }
-
-    // Unix/macOS: /Users/... → file:///Users/...
-    if (normalized.startsWith("/")) {
-      return `file://${normalized}`;
-    }
-
-    return `file:///${normalized}`;
+  /** Check whether the helper's configured imports already point at the current files. */
+  hasConfiguredImports(cssPath: string, jsPath: string): boolean {
+    const imports =
+      vscode.workspace.getConfiguration().get<string[]>(this.config.importSetting) || [];
+    return imports.includes(toFileUri(cssPath)) && imports.includes(toFileUri(jsPath));
   }
 
-  /** Inspect the helper's on-disk injection, not just its configured import paths.
-   *  undefined means this helper/layout cannot be inspected. */
+  /**
+   * Inspect the helper's on-disk injection across all candidate workbench HTML files,
+   * not just its configured import paths.
+   * `undefined` means this helper/layout cannot be inspected on disk.
+   */
   areEffectsInstalled(cssPath: string, jsPath: string): boolean | undefined {
     if (this.method !== InstallMethod.CustomCSS) return undefined;
+    if (!this.hasConfiguredImports(cssPath, jsPath)) return false;
 
-    const imports = vscode.workspace.getConfiguration().get<string[]>(this.config.importSetting) || [];
-    if (!imports.includes(this.toFileUri(cssPath)) || !imports.includes(this.toFileUri(jsPath))) return false;
+    let cssSnippet: string;
+    let jsSnippet: string;
+    try {
+      cssSnippet = `<style>${fs.readFileSync(cssPath, "utf-8")}</style>`;
+      jsSnippet = `<script>${fs.readFileSync(jsPath, "utf-8")}</script>`;
+    } catch {
+      return undefined;
+    }
 
     const basePath = path.join(vscode.env.appRoot, "out", "vs", "code");
-    for (const dir of ["electron-browser/workbench", "electron-browser", "electron-sandbox/workbench", "electron-sandbox"]) {
-      for (const file of ["workbench-dev.html", "workbench.esm.html", "workbench.html", "workbench-apc-extension.html"]) {
+    let foundAnyCandidate = false;
+    let unreadableCandidate = false;
+
+    for (const dir of WORKBENCH_DIRS) {
+      for (const file of WORKBENCH_FILES) {
         const htmlPath = path.join(basePath, dir, file);
         if (!fs.existsSync(htmlPath)) continue;
+        foundAnyCandidate = true;
         try {
           const html = fs.readFileSync(htmlPath, "utf-8");
-          return html.includes(`<style>${fs.readFileSync(cssPath, "utf-8")}</style>`)
-            && html.includes(`<script>${fs.readFileSync(jsPath, "utf-8")}</script>`);
+          if (html.includes(cssSnippet) && html.includes(jsSnippet)) {
+            return true;
+          }
         } catch {
-          return undefined;
+          unreadableCandidate = true;
         }
       }
     }
-    return undefined;
+
+    if (!foundAnyCandidate || unreadableCandidate) return undefined;
+    return false;
   }
 
   /**
@@ -94,9 +176,6 @@ export class InstallationManager {
    * Returns true if the helper is available (or skipCheck is true).
    */
   private async ensureHelperInstalled(skipCheck: boolean = false): Promise<boolean> {
-    // If we've already been set up, skip the detection — just proceed.
-    // This avoids re-prompting on every reload in VS Code forks where
-    // vscode.extensions.getExtension() may not detect the helper.
     if (skipCheck) {
       return true;
     }
@@ -140,24 +219,21 @@ export class InstallationManager {
       return false;
     }
 
-    const cssUri = this.toFileUri(cssPath);
-    const jsUri = this.toFileUri(jsPath);
+    const cssUri = toFileUri(cssPath);
+    const jsUri = toFileUri(jsPath);
 
     const vsConfig = vscode.workspace.getConfiguration();
     const currentImports: string[] = vsConfig.get<string[]>(this.config.importSetting) || [];
 
-    // Remove any existing fx.css / fx.js entries
+    // Remove only VS Code FX's own entries, preserving all other user imports
     const filtered = currentImports.filter(
-      (uri) => !uri.includes("fx.css") && !uri.includes("fx.js")
+      (uri) => !isManagedImportUri(uri, [cssUri, jsUri])
     );
 
-    // Add new entries
     filtered.push(cssUri, jsUri);
 
-    // Update the setting globally
     await vsConfig.update(this.config.importSetting, filtered, vscode.ConfigurationTarget.Global);
 
-    // Execute the helper's install command
     try {
       await vscode.commands.executeCommand(this.config.installCommand);
     } catch (err) {
@@ -181,12 +257,13 @@ export class InstallationManager {
   /**
    * Uninstall: remove fx entries and execute the helper's uninstall command.
    */
-  async uninstall(): Promise<void> {
+  async uninstall(managedPaths: readonly string[] = []): Promise<void> {
     const vsConfig = vscode.workspace.getConfiguration();
     const currentImports: string[] = vsConfig.get<string[]>(this.config.importSetting) || [];
+    const managedUris = managedPaths.map((filePath) => toFileUri(filePath));
 
     const filtered = currentImports.filter(
-      (uri) => !uri.includes("fx.css") && !uri.includes("fx.js")
+      (uri) => !isManagedImportUri(uri, managedUris)
     );
 
     await vsConfig.update(this.config.importSetting, filtered, vscode.ConfigurationTarget.Global);
@@ -201,11 +278,9 @@ export class InstallationManager {
   /**
    * Switch to a different install method. Uninstalls from the old method first.
    */
-  async switchMethod(newMethod: InstallMethod): Promise<void> {
-    // Uninstall from current method
-    await this.uninstall();
+  async switchMethod(newMethod: InstallMethod, managedPaths: readonly string[] = []): Promise<void> {
+    await this.uninstall(managedPaths);
 
-    // Switch
     this.method = newMethod;
 
     const reload = await vscode.window.showInformationMessage(
@@ -224,7 +299,6 @@ export class InstallationManager {
    * Returns the detected/chosen method, or null if user cancelled.
    */
   static async detectMethod(): Promise<InstallMethod | null> {
-    // Check if Custom CSS is installed
     const customCss = vscode.extensions.getExtension(
       METHOD_MAP[InstallMethod.CustomCSS].extensionID
     );
@@ -232,7 +306,6 @@ export class InstallationManager {
       return InstallMethod.CustomCSS;
     }
 
-    // Check if Apc is installed
     const apc = vscode.extensions.getExtension(
       METHOD_MAP[InstallMethod.ApcCustomize].extensionID
     );
@@ -240,7 +313,6 @@ export class InstallationManager {
       return InstallMethod.ApcCustomize;
     }
 
-    // Neither installed — prompt user to pick
     const choice = await vscode.window.showInformationMessage(
       "VS Code FX needs a CSS injection helper. Which would you like to use?",
       InstallMethod.CustomCSS,

@@ -8,10 +8,11 @@
     "strict": true,
     "esModuleInterop": true,
     "sourceMap": true,
-    "declaration": true,
+    "declaration": false,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true
   },
-  "exclude": ["node_modules", "dist", ".vscode-test", "MyNewAgent", "demo"]
+  "exclude": ["node_modules", "dist", ".vscode-test", "MyNewAgent", "demo", "src/renderer"]
 }
+

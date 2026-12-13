@@ -1,174 +1,234 @@
 import * as vscode from "vscode";
-import { generateCSS, getBodyClasses } from "./cssGenerator";
+import * as path from "path";
+import { generateCSS, getOutputDir } from "./cssGenerator";
 import { InstallMethod, InstallationManager } from "./installManager";
 import { maybeShowRatingNudge } from "./ratingNudge";
 
-let installManager: InstallationManager;
+const KEY_FIRST_TIME = "vscodeFX.firstTime";
+const KEY_LAST_INSTALLED_HASH = "vscodeFX.lastInstalledHash";
+
+function parseInstallMethod(value: string | undefined): InstallMethod {
+  return value === InstallMethod.ApcCustomize
+    ? InstallMethod.ApcCustomize
+    : InstallMethod.CustomCSS;
+}
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  const config = vscode.workspace.getConfiguration("vscodeFX");
+  const getConfig = () => vscode.workspace.getConfiguration("vscodeFX");
 
   // === Determine install method ===
-  let methodString = config.get<string>("installMethod") || "Custom CSS and JS";
-  let method: InstallMethod =
-    methodString === "Apc Customize UI++"
-      ? InstallMethod.ApcCustomize
-      : InstallMethod.CustomCSS;
+  let method = parseInstallMethod(getConfig().get<string>("installMethod"));
 
   // First-time setup: detect installed helper
-  const isFirstTime = !context.globalState.get<boolean>("vscodeFX.firstTime");
+  const isFirstTime = !context.globalState.get<boolean>(KEY_FIRST_TIME);
   if (isFirstTime) {
     const detected = await InstallationManager.detectMethod();
     if (detected) {
       method = detected;
-      // Persist the detected method into settings
-      await config.update("installMethod", detected, vscode.ConfigurationTarget.Global);
+      await getConfig().update("installMethod", detected, vscode.ConfigurationTarget.Global);
     }
-    await context.globalState.update("vscodeFX.firstTime", true);
+    await context.globalState.update(KEY_FIRST_TIME, true);
   }
 
-  // Create manager
-  installManager = new InstallationManager(method);
+  const installManager = new InstallationManager(method);
 
-  // === Generate CSS/JS from current settings ===
-  const { cssPath, jsPath } = generateCSS(context);
+  // === Status bar ===
+  const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  const refreshStatusBar = () => {
+    const isEnabled = getConfig().get<boolean>("enabled") ?? true;
+    statusBar.text = isEnabled ? "$(sparkle) FX" : "$(circle-slash) FX";
+    statusBar.tooltip = `VS Code FX v${context.extension.packageJSON.version} — Click to toggle`;
+    statusBar.command = isEnabled ? "vscodeFX.disable" : "vscodeFX.enable";
+  };
+  refreshStatusBar();
+  statusBar.show();
+  context.subscriptions.push(statusBar);
 
-  // === Auto-install if enabled ===
-  if (config.get<boolean>("autoInstall")) {
-    const installed = installManager.areEffectsInstalled(cssPath, jsPath);
-    if (installed !== true) {
-      const success = await installManager.install(cssPath, jsPath, !isFirstTime);
-      if (success && installed === false) {
-        // Injection happens after this window loaded. Another reload executes
-        // the new script; do not block activation on this notification.
-        void vscode.window.showInformationMessage(
-          "VS Code FX: Updated effects are installed. Reload this window to load them.",
-          "Reload"
-        ).then(choice => {
-          if (choice === "Reload") {
-            return vscode.commands.executeCommand("workbench.action.reloadWindow");
-          }
-        });
+  // Serialize writes and helper invocations so rapid toggles cannot race.
+  let operationQueue: Promise<void> = Promise.resolve();
+  let suppressConfigEvents = 0;
+
+  const enqueue = (task: () => Promise<void>): Promise<void> => {
+    const next = operationQueue.then(task, task);
+    operationQueue = next.catch(() => undefined);
+    return next;
+  };
+
+  const promptReload = async (message: string, blocking: boolean): Promise<void> => {
+    const prompt = vscode.window.showInformationMessage(message, "Reload").then((choice) => {
+      if (choice === "Reload") {
+        return vscode.commands.executeCommand("workbench.action.reloadWindow");
+      }
+      return undefined;
+    });
+    if (blocking) {
+      await prompt;
+    }
+  };
+
+  const applyEffects = async (options: {
+    skipHelperCheck?: boolean;
+    reloadMessage?: string;
+    blockingPrompt?: boolean;
+  }): Promise<boolean> => {
+    let generated;
+    try {
+      generated = generateCSS(context);
+    } catch (err) {
+      vscode.window.showErrorMessage(`VS Code FX: Failed to generate effects: ${err}`);
+      return false;
+    }
+
+    const success = await installManager.install(
+      generated.cssPath,
+      generated.jsPath,
+      options.skipHelperCheck ?? false
+    );
+
+    if (success) {
+      await context.globalState.update(KEY_LAST_INSTALLED_HASH, generated.hash);
+      if (options.reloadMessage) {
+        await promptReload(options.reloadMessage, options.blockingPrompt ?? true);
+      }
+    }
+
+    return success;
+  };
+
+  // === Generate CSS/JS from current settings and auto-install if stale ===
+  let initial;
+  try {
+    initial = generateCSS(context);
+  } catch (err) {
+    vscode.window.showErrorMessage(`VS Code FX: Failed to generate effects: ${err}`);
+  }
+
+  if (initial && (getConfig().get<boolean>("autoInstall") ?? true)) {
+    const installed = installManager.areEffectsInstalled(initial.cssPath, initial.jsPath);
+    const lastHash = context.globalState.get<string>(KEY_LAST_INSTALLED_HASH);
+    const needsInstall =
+      installed === false ||
+      (installed === undefined &&
+        (!installManager.hasConfiguredImports(initial.cssPath, initial.jsPath) ||
+          lastHash !== initial.hash));
+
+    if (needsInstall) {
+      const success = await installManager.install(
+        initial.cssPath,
+        initial.jsPath,
+        !isFirstTime
+      );
+      if (success) {
+        await context.globalState.update(KEY_LAST_INSTALLED_HASH, initial.hash);
+        if (installed === false || (installed === undefined && !isFirstTime)) {
+          // Injection happens after this window loaded. Do not block activation on this toast.
+          void promptReload(
+            "VS Code FX: Updated effects are installed. Reload this window to load them.",
+            false
+          );
+        }
       }
     }
   }
 
   // === Listen for configuration changes ===
   context.subscriptions.push(
-    vscode.workspace.onDidChangeConfiguration(async (e) => {
+    vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration("vscodeFX")) {
         return;
       }
 
-      const updatedConfig = vscode.workspace.getConfiguration("vscodeFX");
+      refreshStatusBar();
 
-      // If install method changed, switch methods
-      if (e.affectsConfiguration("vscodeFX.installMethod")) {
-        const newMethodString = updatedConfig.get<string>("installMethod") || "Custom CSS and JS";
-        const newMethod: InstallMethod =
-          newMethodString === "Apc Customize UI++"
-            ? InstallMethod.ApcCustomize
-            : InstallMethod.CustomCSS;
-        await installManager.switchMethod(newMethod);
+      if (suppressConfigEvents > 0) {
         return;
       }
 
-      // For any other setting change, regenerate CSS and re-install
-      const { cssPath: newCssPath, jsPath: newJsPath } = generateCSS(context);
+      void enqueue(async () => {
+        const updatedConfig = getConfig();
 
-      if (updatedConfig.get<boolean>("autoInstall")) {
-        await installManager.install(newCssPath, newJsPath);
-
-        const reload = await vscode.window.showInformationMessage(
-          "VS Code FX: Effects updated. Reload to apply changes?",
-          "Reload"
-        );
-        if (reload === "Reload") {
-          await vscode.commands.executeCommand("workbench.action.reloadWindow");
+        if (e.affectsConfiguration("vscodeFX.installMethod")) {
+          const newMethod = parseInstallMethod(updatedConfig.get<string>("installMethod"));
+          const outputDir = getOutputDir(context);
+          await context.globalState.update(KEY_LAST_INSTALLED_HASH, undefined);
+          await installManager.switchMethod(newMethod, [
+            path.join(outputDir, "fx.css"),
+            path.join(outputDir, "fx.js"),
+          ]);
+          return;
         }
-      }
+
+        if (updatedConfig.get<boolean>("autoInstall") ?? true) {
+          await applyEffects({
+            reloadMessage: "VS Code FX: Effects updated. Reload to apply changes?",
+            blockingPrompt: true,
+          });
+        } else {
+          try {
+            generateCSS(context);
+          } catch (err) {
+            vscode.window.showErrorMessage(`VS Code FX: Failed to generate effects: ${err}`);
+          }
+        }
+      });
     })
   );
 
   // === Register commands ===
-
-  // Enable All Effects
-  context.subscriptions.push(
-    vscode.commands.registerCommand("vscodeFX.enable", async () => {
-      await config.update("enabled", true, vscode.ConfigurationTarget.Global);
-      const { cssPath: p1, jsPath: p2 } = generateCSS(context);
-      await installManager.install(p1, p2);
-      const reload = await vscode.window.showInformationMessage(
-        "VS Code FX: All effects enabled! Reload to apply.",
-        "Reload"
-      );
-      if (reload === "Reload") {
-        await vscode.commands.executeCommand("workbench.action.reloadWindow");
+  const setMasterEnabled = async (enabled: boolean, message: string): Promise<void> => {
+    await enqueue(async () => {
+      suppressConfigEvents++;
+      try {
+        await getConfig().update("enabled", enabled, vscode.ConfigurationTarget.Global);
+      } finally {
+        suppressConfigEvents--;
       }
-    })
+      refreshStatusBar();
+      await applyEffects({
+        reloadMessage: message,
+        blockingPrompt: true,
+      });
+    });
+  };
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand("vscodeFX.enable", () =>
+      setMasterEnabled(true, "VS Code FX: All effects enabled! Reload to apply.")
+    )
   );
 
-  // Disable All Effects
   context.subscriptions.push(
-    vscode.commands.registerCommand("vscodeFX.disable", async () => {
-      await config.update("enabled", false, vscode.ConfigurationTarget.Global);
-      const { cssPath: p1, jsPath: p2 } = generateCSS(context);
-      await installManager.install(p1, p2);
-      const reload = await vscode.window.showInformationMessage(
-        "VS Code FX: All effects disabled. Reload to apply.",
-        "Reload"
-      );
-      if (reload === "Reload") {
-        await vscode.commands.executeCommand("workbench.action.reloadWindow");
-      }
-    })
+    vscode.commands.registerCommand("vscodeFX.disable", () =>
+      setMasterEnabled(false, "VS Code FX: All effects disabled. Reload to apply.")
+    )
   );
 
-  // Install / Reload Effects
   context.subscriptions.push(
-    vscode.commands.registerCommand("vscodeFX.install", async () => {
-      const { cssPath: p1, jsPath: p2 } = generateCSS(context);
-      const success = await installManager.install(p1, p2);
-      if (success) {
-        const reload = await vscode.window.showInformationMessage(
-          "VS Code FX: Effects installed! Reload to apply.",
-          "Reload"
-        );
-        if (reload === "Reload") {
-          await vscode.commands.executeCommand("workbench.action.reloadWindow");
-        }
-      }
-    })
+    vscode.commands.registerCommand("vscodeFX.install", () =>
+      enqueue(async () => {
+        await applyEffects({
+          reloadMessage: "VS Code FX: Effects installed! Reload to apply.",
+          blockingPrompt: true,
+        });
+      })
+    )
   );
 
-  // Change Install Method
   context.subscriptions.push(
     vscode.commands.registerCommand("vscodeFX.changeInstallMethod", async () => {
       const choice = await vscode.window.showQuickPick(
         [InstallMethod.CustomCSS, InstallMethod.ApcCustomize],
-        {
-          placeHolder: "Select CSS injection method",
-        }
+        { placeHolder: "Select CSS injection method" }
       );
       if (choice) {
-        await config.update("installMethod", choice, vscode.ConfigurationTarget.Global);
-        // The onDidChangeConfiguration listener will handle the switchMethod call
+        await getConfig().update("installMethod", choice, vscode.ConfigurationTarget.Global);
       }
     })
   );
 
-  // === Status bar info ===
-  const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-  statusBar.text = config.get<boolean>("enabled") ? "$(sparkle) FX" : "$(circle-slash) FX";
-  statusBar.tooltip = `VS Code FX v${context.extension.packageJSON.version} — Click to toggle`;
-  statusBar.command = config.get<boolean>("enabled") ? "vscodeFX.disable" : "vscodeFX.enable";
-  statusBar.show();
-  context.subscriptions.push(statusBar);
-
   // === Rating nudge (non-blocking) ===
-  maybeShowRatingNudge(context);
+  void maybeShowRatingNudge(context);
 
-  // Log activation
   console.log(`VS Code FX v${context.extension.packageJSON.version} activated`);
 }
 

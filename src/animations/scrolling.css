@@ -1,7 +1,9 @@
 /* VS Code FX — Scrolling Animation */
 
-/* Slide scroll — smooth content transition */
-.fx-scroll-slide .monaco-editor .lines-content {
+/* Slide scroll — transition lines, overlays, and gutter together so highlights stay aligned */
+.fx-scroll-slide .monaco-editor .lines-content,
+.fx-scroll-slide .monaco-editor .view-overlays,
+.fx-scroll-slide .monaco-editor .margin-view-overlays {
     transition: transform var(--fx-scroll-duration, 200ms) cubic-bezier(.25, .46, .45, .94) !important;
 }
 
