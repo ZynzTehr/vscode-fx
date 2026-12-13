@@ -173,15 +173,14 @@ export function mountCursorSmear(runtime: WorkbenchRuntime): FxDisposable {
 
   function sampleCursor(editor: Element, extendWatch = false): void {
     if (!isEnabled(editor) || !editor.isConnected) return;
-    const cursors = editor.querySelectorAll(".cursor");
-    // Skip trail during multi-cursor editing so trails never bridge across cursors.
-    if (cursors.length !== 1) {
+    const visible = runtime.getVisibleCursorRects(editor);
+    // Skip trail during real multi-cursor editing (2+ visible cursors) while
+    // ignoring hidden 0x0 cursor pool nodes present in modern Monaco / forks.
+    if (visible.length !== 1) {
       stopRender();
       return;
     }
-    const rawRect = runtime.getRect(cursors[0], 0);
-    if (!rawRect) return;
-    const rect = shapeRect(rawRect);
+    const rect = shapeRect(visible[0]);
 
     const previous = lastRects.get(editor);
     if (
@@ -382,9 +381,8 @@ export function mountCursorSmear(runtime: WorkbenchRuntime): FxDisposable {
           stopRender();
           const editor = event.target.closest(".monaco-editor");
           if (editor) {
-            const cursor = editor.querySelector(".cursor");
-            const rect = runtime.getRect(cursor, 0);
-            if (rect) lastRects.set(editor, shapeRect(rect));
+            const visible = runtime.getVisibleCursorRects(editor);
+            if (visible.length === 1) lastRects.set(editor, shapeRect(visible[0]));
           }
         }
       },

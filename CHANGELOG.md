@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.9.0 - 2026-12-13
+
+- Add in-editor code and Markdown line animations (`vscodeFX.editorLineMotion.*`,
+  default on):
+  - **Scroll-gated code line entrances** (`editorLineMotion.scrollStyle`:
+    `scale`, `slide`, `fade`, or `none`): animates only freshly scrolled-in
+    `.view-line` rows via WAAPI while staying silent during typing, editing,
+    and full-viewport file switches.
+  - **Sticky-scroll header motion** (`editorLineMotion.stickyScroll`): smoothly
+    slides and fades newly pinned sticky-scroll headers (`function`, `class`,
+    headings) into place without replaying already-pinned parent headers.
+  - **Line-insert & paste reveal** (`editorLineMotion.pasteReveal`): soft
+    left-to-right accent reveal sweep when pasting code blocks or inserting new
+    lines (`Enter`), clipped cleanly to the editor viewport.
+- Fix cursor trail, particles, combo counter, minimap heat, and editor reveal
+  modules in Antigravity IDE and modern Monaco forks that keep hidden `0x0`
+  `.cursor` pool nodes inside `.monaco-editor` (only count visible cursors when
+  detecting multi-cursor mode).
+
 ## 1.8.0 - 2026-12-13
 
 - Add built-in CSP-safe workbench injection as the default install method (no

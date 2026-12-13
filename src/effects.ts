@@ -6,6 +6,7 @@ export type CursorStyle = "smooth" | "smear" | "trail" | "fade";
 export type CursorSmearShape = "match" | "line" | "block";
 export type ScrollingStyle = "slide" | "fade";
 export type ListScrollingStyle = "scale" | "slide" | "fade";
+export type EditorLineScrollStyle = "scale" | "slide" | "fade" | "none";
 export type ActiveListItemStyle = "indent" | "scale";
 export type TabsStyle = "slide" | "fade" | "scale" | "flip";
 export type EditorOpenStyle = "slide" | "fade" | "zoom" | "none";
@@ -47,7 +48,8 @@ export type RendererModuleId =
   | "windowBlur"
   | "smoothMode"
   | "themeAccent"
-  | "terminalTextMotion";
+  | "terminalTextMotion"
+  | "editorLineMotion";
 
 export interface ResolvedSettings {
   enabled: boolean;
@@ -87,6 +89,12 @@ export interface ResolvedSettings {
     enabled: boolean;
     style: ListScrollingStyle;
     includeExplorer: boolean;
+  };
+  editorLineMotion: {
+    enabled: boolean;
+    scrollStyle: EditorLineScrollStyle;
+    stickyScroll: boolean;
+    pasteReveal: boolean;
   };
   activeListItem: {
     enabled: boolean;
@@ -202,6 +210,7 @@ export const CSS_EFFECTS: readonly CssEffectEntry[] = [
   { file: "cursor.css", isEnabled: (s) => s.cursor.enabled },
   { file: "scrolling.css", isEnabled: (s) => s.scrolling.enabled },
   { file: "listScrolling.css", isEnabled: (s) => s.listScrolling.enabled },
+  { file: "editorLineMotion.css", isEnabled: (s) => s.editorLineMotion.enabled },
   { file: "activeListItem.css", isEnabled: (s) => s.activeListItem.enabled },
   { file: "tabs.css", isEnabled: (s) => s.tabs.enabled },
   { file: "editorTransitions.css", isEnabled: (s) => s.editorTransitions.enabled },
@@ -229,6 +238,14 @@ export const CSS_EFFECTS: readonly CssEffectEntry[] = [
 /** Single source of truth for renderer JS modules. */
 export const JS_EFFECTS: readonly JsEffectEntry[] = [
   { id: "editorTransitions", isEnabled: (s) => s.editorTransitions.enabled },
+  {
+    id: "editorLineMotion",
+    isEnabled: (s) =>
+      s.editorLineMotion.enabled &&
+      (s.editorLineMotion.scrollStyle !== "none" ||
+        s.editorLineMotion.stickyScroll ||
+        s.editorLineMotion.pasteReveal),
+  },
   { id: "explorer", isEnabled: (s) => s.explorer.enabled },
   { id: "smoothPanels", isEnabled: (s) => s.smoothPanels.enabled },
   {
@@ -414,6 +431,16 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
       ),
       includeExplorer: config.get<boolean>("listScrolling.includeExplorer") ?? true,
     },
+    editorLineMotion: {
+      enabled: config.get<boolean>("editorLineMotion.enabled") ?? true,
+      scrollStyle: pickEnum<EditorLineScrollStyle>(
+        config.get<string>("editorLineMotion.scrollStyle"),
+        ["scale", "slide", "fade", "none"],
+        "scale"
+      ),
+      stickyScroll: config.get<boolean>("editorLineMotion.stickyScroll") ?? true,
+      pasteReveal: config.get<boolean>("editorLineMotion.pasteReveal") ?? true,
+    },
     activeListItem: {
       enabled: config.get<boolean>("activeListItem.enabled") ?? true,
       style: pickEnum<ActiveListItemStyle>(
@@ -591,6 +618,17 @@ export function getBodyClassesFromSettings(settings: ResolvedSettings): string[]
     classes.push(`fx-list-scroll-${settings.listScrolling.style}`);
     if (!settings.listScrolling.includeExplorer) {
       classes.push("fx-list-scroll-no-explorer");
+    }
+  }
+  if (settings.editorLineMotion.enabled) {
+    if (settings.editorLineMotion.scrollStyle !== "none") {
+      classes.push(`fx-editor-line-scroll-${settings.editorLineMotion.scrollStyle}`);
+    }
+    if (settings.editorLineMotion.stickyScroll) {
+      classes.push("fx-editor-sticky-motion");
+    }
+    if (settings.editorLineMotion.pasteReveal) {
+      classes.push("fx-editor-paste-reveal");
     }
   }
   if (settings.activeListItem.enabled) {

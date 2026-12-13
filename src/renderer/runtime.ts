@@ -138,6 +138,20 @@ export class WorkbenchRuntime implements RuntimeHandle {
     };
   }
 
+  /**
+   * Return bounding boxes of all currently visible `.cursor` nodes in an
+   * editor, ignoring unlaid-out `0x0` cursor pool nodes (used by Monaco and
+   * AI/inline-edit forks like Antigravity IDE).
+   */
+  getVisibleCursorRects(editor: Element): RectBox[] {
+    const rects: RectBox[] = [];
+    for (const cursor of Array.from(editor.querySelectorAll(".cursor"))) {
+      const rect = this.getRect(cursor, 0);
+      if (rect) rects.push(rect);
+    }
+    return rects;
+  }
+
   isOverlayNode(node: Node | null | undefined): boolean {
     if (!node) return false;
     const el = node instanceof Element ? node : node.parentElement;

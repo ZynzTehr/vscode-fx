@@ -1,0 +1,46 @@
+/* VS Code FX — Editor Line Motion
+   Supports scroll-gated code line entrances, sticky-scroll header glides,
+   and subtle line-insert / paste reveal sweeps inside the code editor. */
+
+/* Keep scroll-entering code lines anchored on the left edge when scaling */
+.fx-editor-line-scroll-scale .monaco-workbench .part.editor .monaco-editor .view-lines > .view-line {
+    transform-origin: left center;
+}
+
+/* Soft accent glow along the bottom edge of pinned sticky-scroll headers */
+.fx-editor-sticky-motion .monaco-workbench:not(.hc-black):not(.hc-light) .part.editor .monaco-editor .sticky-widget {
+    border-bottom-color: color-mix(in srgb, var(--fx-accent) 32%, transparent);
+    box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--fx-accent) 28%, transparent);
+}
+
+/* Ephemeral left-to-right accent reveal sweep for pasted blocks and inserted lines */
+.fx-editor-line-reveal {
+    position: fixed !important;
+    z-index: 10000;
+    pointer-events: none !important;
+    user-select: none !important;
+    border-radius: 3px;
+    transform-origin: left center;
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--fx-accent) 24%, transparent) 0%,
+        color-mix(in srgb, var(--fx-accent) 10%, transparent) 58%,
+        transparent 100%);
+    box-shadow: inset 2px 0 color-mix(in srgb, var(--fx-accent) 78%, transparent);
+}
+.fx-editor-line-reveal.fx-editor-paste-block {
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--fx-accent) 30%, transparent) 0%,
+        color-mix(in srgb, var(--fx-accent) 14%, transparent) 62%,
+        transparent 100%);
+    box-shadow: inset 3px 0 var(--fx-accent),
+                0 0 12px color-mix(in srgb, var(--fx-accent) 18%, transparent);
+}
+.fx-editor-line-reveal.hc-black,
+.fx-editor-line-reveal.hc-light {
+    display: none !important;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .fx-editor-line-reveal {
+        display: none !important;
+    }
+}

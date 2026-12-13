@@ -485,6 +485,10 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   assert.ok(full.js.includes('"smoothMode"'));
   assert.ok(full.js.includes('"themeAccent"'));
   assert.ok(full.js.includes('"terminalTextMotion"'));
+  assert.ok(full.js.includes('"editorLineMotion"'));
+  assert.ok(full.js.includes('"fx-editor-line-scroll-scale"'));
+  assert.ok(full.js.includes('"fx-editor-sticky-motion"'));
+  assert.ok(full.js.includes('"fx-editor-paste-reveal"'));
   assert.ok(full.js.includes('"cursorSmear"'), 'default cursor.trail mounts the glowing comet trail alongside smooth cursor');
   assert.ok(!full.js.includes('"windowBlur"'), 'windowBlur only mounts when focusDimming trigger uses it');
   assert.ok(full.js.includes('"fx-cursor-smooth"'));
@@ -608,6 +612,18 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   assert.ok(!syntaxOnlyGlow.js.includes('"fx-active-line-glow"'));
   assert.ok(syntaxOnlyGlow.js.includes('"fx-syntax-glow"'));
   assert.ok(syntaxOnlyGlow.css.includes('.pane-body.output-view .monaco-editor .view-lines > .view-line'));
+
+  // Editor line motion toggles work independently and omit the module when all sub-features are off
+  const noEditorLines = generate({
+    'editorLineMotion.scrollStyle': 'none',
+    'editorLineMotion.stickyScroll': false,
+    'editorLineMotion.pasteReveal': false,
+  });
+  const noEditorLinesCfg = JSON.parse(noEditorLines.js.match(/const cfg = (\{.*?\});/)[1]);
+  assert.ok(!noEditorLinesCfg.modules.includes('editorLineMotion'));
+  assert.ok(!noEditorLinesCfg.classes.some((c) => c.startsWith('fx-editor-line-scroll-')));
+  assert.ok(!noEditorLinesCfg.classes.includes('fx-editor-sticky-motion'));
+  assert.ok(!noEditorLinesCfg.classes.includes('fx-editor-paste-reveal'));
 
   const masterOff = generate({ enabled: false });
   assert.equal(masterOff.css, '');

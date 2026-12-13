@@ -2,7 +2,7 @@
   "name": "vscode-fx",
   "displayName": "VS Code FX",
   "description": "Premium animations, neon glows, ripple effects, and smooth motion for VS Code: theme-aware and fully customizable",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/ZynzTehr/vscode-fx.git"
@@ -327,6 +327,46 @@
           "default": true,
           "description": "Also apply list-row scroll animations inside the Explorer file tree (disable to let Explorer Motion own Explorer rows exclusively)",
           "order": 54,
+          "scope": "application"
+        },
+        "vscodeFX.editorLineMotion.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Animate code and Markdown lines in the editor pane (scroll-gated line entrances, sticky-scroll headers, and paste/insert reveals)",
+          "order": 55,
+          "scope": "application"
+        },
+        "vscodeFX.editorLineMotion.scrollStyle": {
+          "type": "string",
+          "enum": [
+            "scale",
+            "slide",
+            "fade",
+            "none"
+          ],
+          "enumDescriptions": [
+            "Newly scrolled-in code lines scale smoothly into place (default)",
+            "Newly scrolled-in code lines slide in from the left",
+            "Newly scrolled-in code lines fade smoothly in",
+            "Disable scroll-gated code line animations"
+          ],
+          "default": "scale",
+          "description": "Animation style for newly scrolled-in code lines (suppressed during typing so editing stays stationary)",
+          "order": 56,
+          "scope": "application"
+        },
+        "vscodeFX.editorLineMotion.stickyScroll": {
+          "type": "boolean",
+          "default": true,
+          "description": "Smooth slide-down and fade entrance when sticky-scroll headers pin at the top of the editor",
+          "order": 57,
+          "scope": "application"
+        },
+        "vscodeFX.editorLineMotion.pasteReveal": {
+          "type": "boolean",
+          "default": true,
+          "description": "Subtle left-to-right accent reveal sweep when pasting blocks or inserting new lines in the editor",
+          "order": 58,
           "scope": "application"
         },
         "vscodeFX.tabs.enabled": {

@@ -16,7 +16,8 @@ export type RendererModuleId =
   | "windowBlur"
   | "smoothMode"
   | "themeAccent"
-  | "terminalTextMotion";
+  | "terminalTextMotion"
+  | "editorLineMotion";
 
 export interface RendererBootstrapConfig {
   classes: string[];

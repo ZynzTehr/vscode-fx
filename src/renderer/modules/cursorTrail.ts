@@ -72,8 +72,7 @@ export function mountCursorTrail(runtime: WorkbenchRuntime): FxDisposable {
 
   function sampleCursor(editor: Element): boolean {
     if (!runtime.isMotionAllowed(editor) || !editor.isConnected) return false;
-    const cursor = editor.querySelector(".cursor");
-    const rect = runtime.getRect(cursor, 0);
+    const rect = runtime.getVisibleCursorRects(editor)[0];
     if (!rect) return false;
 
     const previous = lastRects.get(editor);

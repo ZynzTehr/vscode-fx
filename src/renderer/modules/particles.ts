@@ -93,8 +93,7 @@ export function mountParticles(runtime: WorkbenchRuntime): FxDisposable {
       const editor = input?.closest(".monaco-editor");
       if (!editor || !runtime.isMotionAllowed(editor)) return;
 
-      const cursor = editor.querySelector(".cursor");
-      const rect = runtime.getRect(cursor, 0);
+      const rect = runtime.getVisibleCursorRects(editor)[0];
       if (!rect) return;
       burst(rect.left + rect.width / 2, rect.top + rect.height / 2, editor);
     },

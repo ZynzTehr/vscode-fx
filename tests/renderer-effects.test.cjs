@@ -26,6 +26,7 @@ test('multiple observer-backed modules share ONE single workbench MutationObserv
   });
   env.runRenderer([
     'editorTransitions',
+    'editorLineMotion',
     'explorer',
     'smoothPanels',
     'workbenchMotion',
@@ -307,7 +308,19 @@ test('cursorSmear draws a clipped tapering comet trail with custom shape/color/l
   for (let i = 0; i < 60; i++) env.tick(20);
   assert.equal(env.frames.size, 0, 'comet loop stops completely once faded');
 
-  // Multi-cursor skips trail
+  // Hidden 0x0 pooled .cursor nodes (e.g. Antigravity IDE / modern Monaco) must NOT disable trail
+  const hiddenCursor = ed.cursors.appendChild(new env.Node('cursor'));
+  hiddenCursor.rect = { left: 0, top: 0, width: 0, height: 0 };
+  ctx.calls.length = 0;
+  ed.cursor.rect.left = 260;
+  env.dispatch('keydown', ed.input, { key: 'x' });
+  env.flush();
+  env.tick(16);
+  assert.ok(ctx.calls.some((c) => c[0] === 'fill'), 'hidden 0x0 cursor node must not block trail');
+  for (let i = 0; i < 60; i++) env.tick(20);
+  assert.equal(env.frames.size, 0);
+
+  // Real multi-cursor (2 visible cursors) skips trail
   const secondCursor = ed.cursors.appendChild(new env.Node('cursor'));
   secondCursor.rect = { left: 260, top: 120, width: 2, height: 20 };
   ed.cursor.rect.left = 220;
@@ -449,4 +462,88 @@ test('themeAccent catches delayed <style> injection in document.head, promotes t
   env.dispose();
   assert.equal(env.html.style.getPropertyValue('--fx-accent-resolved'), '');
   assert.equal(env.observers.filter((o) => !o.disconnected).length, 0);
+});
+
+test('editorLineMotion animates only newly scrolled code lines, glides newly pinned sticky headers, and sweeps paste/Enter reveals', () => {
+  const env = createDomEnvironment({
+    bodyClasses: 'fx-editor-line-scroll-scale fx-editor-sticky-motion fx-editor-paste-reveal',
+  });
+  const { Node, body, workbench } = env;
+  const part = workbench.appendChild(new Node('part editor'));
+  const editor = part.appendChild(new Node('monaco-editor'));
+  editor.rect = { left: 100, top: 60, width: 900, height: 600 };
+  const guard = editor.appendChild(new Node('overflow-guard'));
+  guard.rect = { left: 100, top: 60, width: 900, height: 600 };
+  const lines = guard.appendChild(new Node('view-lines'));
+  lines.rect = { left: 160, top: 60, width: 820, height: 600 };
+  const input = guard.appendChild(new Node('inputarea', 'textarea'));
+  const cursors = guard.appendChild(new Node('cursors-layer'));
+  const cursor = cursors.appendChild(new Node('cursor'));
+  cursor.rect = { left: 220, top: 200, width: 2, height: 19 };
+
+  // Seed one pre-existing sticky header before startup
+  const sticky = guard.appendChild(new Node('sticky-widget'));
+  const stickyNums = sticky.appendChild(new Node('sticky-widget-line-numbers'));
+  const stickyLines = sticky.appendChild(new Node('sticky-widget-lines'));
+  const num1 = stickyNums.appendChild(new Node('sticky-line-number'));
+  const hdr1 = stickyLines.appendChild(new Node('sticky-line-content stickyLine10'));
+
+  env.runRenderer(['editorLineMotion']);
+  assert.equal(env.animations.length, 0, 'startup must not replay existing sticky headers');
+
+  // 1. Typing suppresses scroll-line animations even if .view-line nodes are inserted
+  env.dispatch('keydown', input, { key: 'a' });
+  const typedLine = lines.appendChild(new Node('view-line'));
+  env.notify(lines, 'childList', '', [typedLine]);
+  assert.equal(env.animations.length, 0, 'typing must not trigger scroll-line animations');
+
+  // 2. Wheel scrolling animates ONLY freshly added .view-line nodes (not existing ones)
+  env.dispatch('wheel', lines, { deltaY: 100 });
+  const scrolledLine1 = lines.appendChild(new Node('view-line'));
+  const scrolledLine2 = lines.appendChild(new Node('view-line'));
+  env.notify(lines, 'childList', '', [scrolledLine1, scrolledLine2]);
+  assert.equal(env.animations.length, 2);
+  assert.equal(env.animations[0].node, scrolledLine1);
+  assert.equal(env.animations[1].node, scrolledLine2);
+  assert.equal(env.animations[0].keyframes[0].transform, 'scale(0.94)');
+
+  // Full-screen viewport swaps (>= 24 lines) are deferred to editorTransitions
+  const bulk = Array.from({ length: 25 }, () => lines.appendChild(new Node('view-line')));
+  env.notify(lines, 'childList', '', bulk);
+  assert.equal(env.animations.length, 2, 'bulk file-open swaps must not stack line animations');
+
+  // 3. Newly pinned sticky header + its line number glide in while existing parent stays steady
+  const num2 = stickyNums.appendChild(new Node('sticky-line-number'));
+  const hdr2 = stickyLines.appendChild(new Node('sticky-line-content stickyLine42'));
+  env.notify(stickyLines, 'childList', '', [hdr2]);
+  assert.equal(env.animations.length, 4);
+  assert.equal(env.animations[2].node, hdr2);
+  assert.equal(env.animations[3].node, num2);
+  assert.equal(env.animations[2].keyframes[0].transform, 'translateY(-10px)');
+  assert.ok(!env.animations.some((a) => a.node === hdr1 || a.node === num1));
+
+  // 4. Enter key shows a 1-line accent reveal once cursor advances downward (even if 1 frame delayed)
+  env.dispatch('keydown', input, { key: 'Enter' });
+  env.tick(16); // cursor not moved yet -> retries next frame
+  assert.equal(body.querySelectorAll('.fx-editor-line-reveal').length, 0);
+  cursor.rect = { left: 220, top: 219, width: 2, height: 19 };
+  env.tick(16);
+  const enterReveal = body.querySelector('.fx-editor-line-reveal');
+  assert.ok(enterReveal, 'Enter creates a single-line accent reveal overlay');
+  assert.equal(enterReveal.style.top, '219px');
+  assert.equal(enterReveal.style.height, '19px');
+
+  // 5. Paste reveals the full pasted block height with .fx-editor-paste-block
+  env.dispatch('paste', input);
+  cursor.rect = { left: 220, top: 276, width: 2, height: 19 };
+  env.tick(16);
+  const pasteReveal = body.querySelector('.fx-editor-line-reveal.fx-editor-paste-block');
+  assert.ok(pasteReveal, 'Paste creates a multi-line block reveal overlay');
+  assert.equal(pasteReveal.style.top, '219px');
+  assert.equal(pasteReveal.style.height, '76px');
+
+  // Dispose removes overlays and cancels all animations cleanly
+  env.dispose();
+  assert.equal(body.querySelectorAll('.fx-editor-line-reveal').length, 0);
+  assert.equal(env.frames.size, 0);
 });

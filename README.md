@@ -78,7 +78,7 @@ demo](demo/RECORDING.md).
 
 | Where you work | What VS Code FX adds |
 | --- | --- |
-| **Editor** | Independent active-line and syntax glow, smooth cursor glide (plus optional Neovide-style smear, trail, or fade), click ripples, and optional typing particles. |
+| **Editor** | Independent active-line and syntax glow, smooth cursor glide (plus optional Neovide-style smear, trail, or fade), scroll-gated code line animations, sticky-scroll header glides, paste/insert reveals, click ripples, and optional typing particles. |
 | **Opening files** | A soft slide and fade in the code area, with optional crossfade or subtle zoom styles and a faint accent sweep. |
 | **Switching file tabs** | A crossfade between the previous file and the next, without stacking slide or zoom motion. |
 | **Tabs and splits** | Hover lift, animated accent lines, slide/fade/scale/3D flip entrances, FLIP tab sliding on open/close, and opening/closing motion for editor groups. |

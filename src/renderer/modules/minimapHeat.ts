@@ -1,5 +1,5 @@
 import { WorkbenchRuntime } from "../runtime";
-import { FxDisposable } from "../types";
+import { FxDisposable, RectBox } from "../types";
 
 interface EditPoint {
   pct: number;
@@ -133,7 +133,7 @@ export function mountMinimapHeat(runtime: WorkbenchRuntime): FxDisposable {
     scheduleTick();
   }
 
-  function computeMinimapPct(editor: Element, cursorRect: DOMRect): number | null {
+  function computeMinimapPct(editor: Element, cursorRect: RectBox): number | null {
     const viewLines = editor.querySelector(".view-lines");
     const viewRect = viewLines ? runtime.getRect(viewLines) : null;
     if (!viewRect) return null;
@@ -167,10 +167,8 @@ export function mountMinimapHeat(runtime: WorkbenchRuntime): FxDisposable {
       const editor = input?.closest(".monaco-editor");
       if (!editor || !runtime.isMotionAllowed(editor)) return;
 
-      const cursor = editor.querySelector(".cursor");
-      if (!cursor) return;
-      const cursorRect = cursor.getBoundingClientRect();
-      if (cursorRect.width <= 0 || cursorRect.height <= 0) return;
+      const cursorRect = runtime.getVisibleCursorRects(editor)[0];
+      if (!cursorRect) return;
 
       const pct = computeMinimapPct(editor, cursorRect);
       if (pct === null) return;

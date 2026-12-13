@@ -2,6 +2,7 @@ import { mountComboCounter } from "./modules/comboCounter";
 import { mountCursorRipple } from "./modules/cursorRipple";
 import { mountCursorSmear } from "./modules/cursorSmear";
 import { mountCursorTrail } from "./modules/cursorTrail";
+import { mountEditorLineMotion } from "./modules/editorLineMotion";
 import { mountEditorTransitions } from "./modules/editorTransitions";
 import { mountExplorer } from "./modules/explorer";
 import { mountMinimapHeat } from "./modules/minimapHeat";
@@ -40,6 +41,7 @@ const MODULE_REGISTRY: Record<RendererModuleId, ModuleMount> = {
   smoothMode: mountSmoothMode,
   themeAccent: mountThemeAccent,
   terminalTextMotion: mountTerminalTextMotion,
+  editorLineMotion: mountEditorLineMotion,
 };
 
 function startRuntime(): void {
