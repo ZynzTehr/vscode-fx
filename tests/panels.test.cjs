@@ -2,9 +2,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createDomEnvironment } = require('./helpers/domFixture.cjs');
 
-function fixture({ reduced = false, bodyVars = {} } = {}) {
+function fixture({ reduced = false, bodyVars = {}, bodyClasses = 'fx-smooth-panels' } = {}) {
   const env = createDomEnvironment({
-    bodyClasses: 'fx-smooth-panels',
+    bodyClasses,
     reduced,
     bodyVars,
   });
@@ -106,5 +106,28 @@ test('panel duration honors body-level preset --fx-speed overrides instead of on
   f.visibility('sidebar', true);
   // 210 / 140 * 360 = 540ms (vs 360ms if it read :root's 140ms)
   assert.equal(Math.round(f.animations.at(-1).options.duration), 540);
+  f.dispose();
+});
+
+test('smoothPanels skips translateX/Y entrance slide when fx-smooth-mode owns the split-view width glide', () => {
+  const f = fixture({ bodyClasses: 'fx-smooth-panels fx-smooth-mode' });
+  // Close sidebar (still gets smooth exit overlay)
+  f.visibility('sidebar', false);
+  assert.equal(f.exits().length, 1);
+  const closeCount = f.animations.length;
+
+  // Simulate Smooth Mode opening sidebar: width starts at 1px (ignored by getRect),
+  // then settles at 220px and triggers a post-transition layout mutation.
+  f.parts.sidebar.rect = { left: 42, top: 40, width: 1, height: 820 };
+  f.notify(f.workbench, 'attributes', 'class');
+  f.parts.sidebar.rect = { left: 42, top: 40, width: 220, height: 820 };
+  f.notify(f.workbench, 'attributes', 'class');
+
+  assert.equal(f.exits().length, 0, 'opening cancels any lingering close exit');
+  assert.equal(
+    f.animations.length,
+    closeCount,
+    'must not fire a delayed translateX(-28px) snap-back once smoothMode already glided the sidebar open'
+  );
   f.dispose();
 });

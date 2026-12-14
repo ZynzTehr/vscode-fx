@@ -1,0 +1,172 @@
+/* VS Code FX — Theme-Aware Gradient Text + Glow
+   Applies perceptual OKLCH gradients and optional drop-shadow halos across
+   editor syntax tokens, workbench UI labels, Settings UI, and DOM terminal
+   text while preserving every element's native theme currentColor.
+
+   Safety invariants:
+   - Disabled in High Contrast (.hc-black / .hc-light) and forced-colors mode.
+   - Never sets background-clip: text on display: flex containers (Chromium
+     hides flex text under -webkit-text-fill-color: transparent); flex labels
+     receive text-shadow glow instead.
+   - Preserves inline <code> pill boxes in Settings markdown and background
+     cells / cursors in xterm DOM rows. */
+
+@media (forced-colors: none) {
+    .monaco-workbench:not(.hc-black):not(.hc-light) {
+        --fx-gradient-highlight: #ffffff;
+    }
+
+    /* Light themes mix toward a deep tinted ink instead of white so text stays crisp */
+    .monaco-workbench.vs:not(.hc-black):not(.hc-light) {
+        --fx-gradient-highlight: color-mix(in srgb, var(--fx-accent) 35%, #111111);
+        --fx-gradient-glow-alpha: 26%;
+    }
+
+    /* === Editor Canvas, Sticky Scroll, Output Panel === */
+    .fx-gradient-text-editor .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-editor :is(.view-line, .sticky-line-content) span > span[class*="mtk"]:not(.mtk2):not([class*="ghost"]),
+    .fx-gradient-text-editor .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-editor .line-numbers.active-line-number {
+        background-image: linear-gradient(
+            90deg,
+            color-mix(in oklch, currentColor 64%, var(--fx-gradient-highlight)),
+            currentColor 50%,
+            color-mix(in oklch, currentColor 68%, var(--fx-gradient-end, var(--fx-accent)))
+        );
+        background-clip: text !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        text-shadow: none !important;
+    }
+
+    .fx-gradient-text-editor.fx-gradient-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-editor :is(.view-line, .sticky-line-content) span > span[class*="mtk"]:not(.mtk2):not([class*="ghost"]) {
+        filter: drop-shadow(0 0 var(--fx-gradient-glow-radius, 2.5px) color-mix(in srgb, currentColor var(--fx-gradient-glow-alpha, 54%), transparent));
+    }
+
+    .fx-gradient-text-editor.fx-gradient-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-editor .line-numbers.active-line-number {
+        filter: drop-shadow(0 0 calc(var(--fx-gradient-glow-radius, 2.5px) + 1px) color-mix(in srgb, currentColor var(--fx-gradient-glow-alpha, 54%), transparent));
+    }
+
+    /* === Workbench UI Labels (inline/block text nodes only — never flex containers) === */
+    .fx-gradient-text-workbench .monaco-workbench:not(.hc-black):not(.hc-light) :is(
+        .tabs-container .tab .label-name,
+        .part.sidebar .monaco-list-row .label-name,
+        .part.sidebar .monaco-list-row .label-description,
+        .monaco-breadcrumbs .label-name,
+        .part.sidebar > .composite.title h2,
+        .pane > .pane-header h3.title,
+        .quick-input-widget .quick-input-list .label-name,
+        .settings-editor .settings-toc-entry,
+        .settings-editor .settings-group-title-label,
+        .settings-editor .setting-item-category,
+        .settings-editor .setting-item-label,
+        .settings-editor .setting-item-markdown :is(p, li)
+    ) {
+        background-image: linear-gradient(
+            90deg,
+            color-mix(in oklch, currentColor 62%, var(--fx-gradient-highlight)),
+            currentColor 50%,
+            color-mix(in oklch, currentColor 68%, var(--fx-gradient-end, var(--fx-accent)))
+        );
+        background-clip: text !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        text-shadow: none !important;
+    }
+
+    /* Highlighted search matches in Command Palette and links in Settings */
+    .fx-gradient-text-workbench .monaco-workbench:not(.hc-black):not(.hc-light) :is(
+        .quick-input-widget .quick-input-list .monaco-highlighted-label .highlight,
+        .settings-editor .setting-item-markdown a
+    ) {
+        background-image: linear-gradient(
+            90deg,
+            color-mix(in oklch, var(--fx-accent) 45%, var(--fx-gradient-highlight)),
+            var(--fx-gradient-end, var(--fx-accent))
+        );
+        background-clip: text !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        text-shadow: none !important;
+    }
+
+    /* Preserve inline <code> pill boxes inside Settings markdown descriptions */
+    .fx-gradient-text-workbench .monaco-workbench:not(.hc-black):not(.hc-light) .settings-editor .setting-item-markdown code {
+        background-clip: border-box !important;
+        -webkit-background-clip: border-box !important;
+        -webkit-text-fill-color: currentColor !important;
+    }
+
+    .fx-gradient-text-workbench.fx-gradient-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) :is(
+        .tabs-container .tab .label-name,
+        .part.sidebar .monaco-list-row .label-name,
+        .part.sidebar .monaco-list-row .label-description,
+        .monaco-breadcrumbs .label-name,
+        .part.sidebar > .composite.title h2,
+        .pane > .pane-header h3.title,
+        .quick-input-widget .quick-input-list .label-name,
+        .settings-editor .settings-toc-entry,
+        .settings-editor .settings-group-title-label,
+        .settings-editor .setting-item-category,
+        .settings-editor .setting-item-label,
+        .settings-editor .setting-item-markdown :is(p, li)
+    ) {
+        filter: drop-shadow(0 0 var(--fx-gradient-glow-radius, 2.5px) color-mix(in srgb, currentColor var(--fx-gradient-glow-alpha, 54%), transparent));
+    }
+
+    .fx-gradient-text-workbench.fx-gradient-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) :is(
+        .quick-input-widget .quick-input-list .monaco-highlighted-label .highlight,
+        .settings-editor .setting-item-markdown a
+    ) {
+        filter: drop-shadow(0 0 calc(var(--fx-gradient-glow-radius, 2.5px) + 1px) color-mix(in srgb, var(--fx-accent) var(--fx-gradient-glow-alpha, 54%), transparent));
+    }
+
+    /* Stronger neon halo on Git-decorated tabs, sidebar items, and status badges */
+    .fx-gradient-text-workbench.fx-gradient-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) :is(
+        .tabs-container .tab,
+        .part.sidebar .monaco-list-row
+    ) :is(
+        [class*="monaco-decoration-itemColor-"] :is(.label-name, .label-description),
+        :is(.label-name, .label-description)[class*="monaco-decoration-itemColor-"]
+    ) {
+        filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 82%, transparent))
+                drop-shadow(0 0 calc(var(--fx-gradient-glow-radius, 2.5px) * 2.5) color-mix(in srgb, currentColor var(--fx-gradient-glow-alpha, 54%), transparent));
+    }
+
+    .fx-gradient-text-workbench.fx-gradient-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) :is(
+        .tabs-container .tab,
+        .part.sidebar .monaco-list-row
+    ) [class*="monaco-decoration-itemBadge-"]::after {
+        text-shadow: 0 0 2px currentColor,
+                     0 0 calc(var(--fx-gradient-glow-radius, 2.5px) * 2.5) color-mix(in srgb, currentColor var(--fx-gradient-glow-alpha, 54%), transparent);
+    }
+
+    /* Flex-container labels & inline code pills receive clean text-shadow glow */
+    .fx-gradient-text-workbench.fx-gradient-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) :is(
+        .part.panel > .composite.title .composite-bar .action-item > .action-label:not(.codicon),
+        .part.titlebar .command-center .search-label,
+        .part.statusbar .statusbar-item:not(.remote):not(.has-background-color) .statusbar-item-label,
+        .settings-editor .settings-tabs-widget .action-label,
+        .settings-editor .setting-item-description:not(:has(.setting-item-markdown)),
+        .settings-editor .setting-item-markdown code
+    ) {
+        text-shadow: 0 0 2px color-mix(in srgb, currentColor 70%, transparent),
+                     0 0 calc(var(--fx-gradient-glow-radius, 2.5px) * 2.4) color-mix(in srgb, currentColor var(--fx-gradient-glow-alpha, 54%), transparent);
+    }
+
+    /* === Integrated Terminal (DOM renderer foreground spans only) === */
+    .fx-gradient-text-terminal .monaco-workbench:not(.hc-black):not(.hc-light) .terminal-wrapper .xterm-rows > div > span:not([class*="xterm-bg-"]):not([style*="background"]):not(.xterm-cursor) {
+        background-image: linear-gradient(
+            90deg,
+            color-mix(in oklch, currentColor 64%, var(--fx-gradient-highlight)),
+            currentColor 50%,
+            color-mix(in oklch, currentColor 66%, var(--fx-gradient-end, var(--fx-accent)))
+        );
+        background-clip: text !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        text-shadow: none !important;
+    }
+
+    .fx-gradient-text-terminal.fx-gradient-text-glow .monaco-workbench:not(.hc-black):not(.hc-light) .terminal-wrapper .xterm-rows > div > span:not([class*="xterm-bg-"]):not([style*="background"]):not(.xterm-cursor) {
+        filter: drop-shadow(0 0 var(--fx-gradient-glow-radius, 2.5px) color-mix(in srgb, currentColor var(--fx-gradient-glow-alpha, 54%), transparent));
+    }
+}

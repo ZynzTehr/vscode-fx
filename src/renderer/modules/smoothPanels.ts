@@ -145,17 +145,24 @@ export function mountSmoothPanels(runtime: WorkbenchRuntime): FxDisposable {
         clearMotion(state);
         if (isEnabled()) {
           if (visible && rect) {
-            const animation = state.element.animate(keyframesFor(edgeOf(state, rect)), {
-              duration: getDuration(),
-              easing: "cubic-bezier(.16, 1, .3, 1)",
-            });
-            state.animation = animation;
-            animation.onfinish = () => {
-              if (state.animation === animation) {
-                state.animation = null;
-                takeSnapshot(state);
-              }
-            };
+            if (runtime.hasBodyClass("fx-smooth-mode")) {
+              // Smooth Mode already transitions `.split-view-view` width/height
+              // from 0 -> target; stacking a delayed translateX/Y slide snaps
+              // the panel backward once the split transition finishes.
+              takeSnapshot(state);
+            } else {
+              const animation = state.element.animate(keyframesFor(edgeOf(state, rect)), {
+                duration: getDuration(),
+                easing: "cubic-bezier(.16, 1, .3, 1)",
+              });
+              state.animation = animation;
+              animation.onfinish = () => {
+                if (state.animation === animation) {
+                  state.animation = null;
+                  takeSnapshot(state);
+                }
+              };
+            }
           } else {
             closePanel(state);
           }

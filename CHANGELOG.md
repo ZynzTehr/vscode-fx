@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.10.0 - 2026-12-14
+
+- Add built-in theme-aware gradient text and matching neon halos
+  (`vscodeFX.gradientText.*`, opt-in via `gradientText.enabled`):
+  - Uses perceptual `color-mix(in oklch, ...)` blends from each element's
+    native `currentColor` toward the active theme accent (or an optional custom
+    `gradientText.endColor`), adapting automatically to dark themes, light
+    themes, and VS Code FX presets while staying disabled in High Contrast and
+    `forced-colors` mode.
+  - Independent target toggles for **editor** (`gradientText.editor` — syntax
+    tokens, sticky-scroll headers, Output panel logs, and active line number),
+    **workbench** (`gradientText.workbench` — tabs, Explorer/sidebar trees,
+    Git-decorated labels and status badges, breadcrumbs, headers, Command
+    Palette, and Settings UI with safe `text-shadow` glow on `display: flex`
+    labels and preserved inline `<code>` pills), and **terminal**
+    (`gradientText.terminal` — DOM terminal foreground spans, preserving
+    background blocks and cursor).
+  - Toggleable matching halo (`gradientText.glow`, scaled by
+    `vscodeFX.glow.intensity`).
+- Fix Smooth Mode leaving floating overlay webview editors (such as Markdown
+  Preview and Antigravity Settings) stuck over the sidebar after toggling
+  Explorer: sync visible `[data-parent-flow-to-element-id]` webview overlays
+  frame-by-frame during `.split-view-view` / `.pane-body` layout transitions
+  and once settled, and prevent `smoothPanels` from firing a delayed
+  `translateX/Y` entrance snap-back after Smooth Mode finishes gliding a panel
+  open.
+- Add `vscodeFX.uiPolish.tabGlow` (default on) to toggle the inset glow
+  box-shadow inside active and hovered editor tabs, and
+  `vscodeFX.uiPolish.tabLinePosition` (`top`, `bottom`, or `none`) to choose
+  where the center-out active/hover tab accent line appears.
+- Add configurable editor and terminal pane border glow modes
+  (`vscodeFX.uiPolish.paneBorder`: `focus`, `ambient`, or `always`) and fix
+  glowing pane borders on classic non-floating panel layouts (such as
+  Antigravity IDE and VS Code `< 1.110`): render the 4-sided rim on a
+  `pointer-events: none` `::after` overlay instead of an `inset` `box-shadow`
+  hidden underneath child headers and canvases, mirror all three modes on
+  modern floating cards, and add a subtle accent glow on hovered/active
+  scrollbars.
+- Add automated GitHub Actions release pipeline (`.github/workflows/release.yml`
+  and `scripts/extract-release-notes.cjs`): verifies tag/version parity,
+  extracts release notes from `CHANGELOG.md`, runs full dev/prod tests and
+  renderer sink audits, packages a single VSIX, creates/updates the GitHub
+  Release, publishes to the VS Code Marketplace (`VSCE_PAT`), and publishes to
+  Open VSX via OIDC Trusted Publishing (`--trusted-publishing`, with `OVSX_PAT`
+  fallback).
+
 ## 1.9.0 - 2026-12-13
 
 - Add in-editor code and Markdown line animations (`vscodeFX.editorLineMotion.*`,

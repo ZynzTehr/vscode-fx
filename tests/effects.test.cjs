@@ -511,7 +511,10 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   assert.ok(full.css.includes('.fx-active-list-scale'));
   assert.ok(full.css.includes('.fx-smooth-mode:not(.fx-sash-dragging)'));
   assert.ok(full.css.includes('.fx-cursor-smooth .monaco-editor .cursor {\n    transition: all '));
-  assert.ok(full.css.includes('.monaco-workbench.floating-panels .part.panel:focus-within'));
+  assert.ok(full.css.includes('.fx-ui-polish.fx-pane-border-focus .monaco-workbench.floating-panels :is(.part.panel, .part.editor:not(.modal-editor-part)):focus-within'));
+  assert.ok(full.css.includes('.fx-ui-polish.fx-pane-border-always .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) :is(.part.panel, .part.editor .editor-group-container)'));
+  assert.ok(full.css.includes('.fx-terminal-panel-glow:not(.fx-pane-border-ambient) .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) .part.panel:has(.terminal-wrapper):focus-within'));
+  assert.ok(full.js.includes('"fx-pane-border-focus"'));
   assert.ok(full.css.includes('--modern-ui-connected-tab-border: transparent !important;'));
   assert.ok(full.css.includes('inset 0 0 0 1px var(--fx-accent), 0 3px 12px var(--fx-glow)'));
   assert.ok(full.css.includes('.notification-list-item-buttons-container'));
@@ -628,6 +631,116 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   const masterOff = generate({ enabled: false });
   assert.equal(masterOff.css, '');
   assert.equal(masterOff.js, '');
+
+  // Gradient text is opt-in by default
+  const gradDefault = generate({});
+  assert.ok(!gradDefault.css.includes('--fx-gradient-highlight'));
+  assert.ok(!gradDefault.js.includes('"fx-gradient-text-editor"'));
+
+  // Gradient text enabled: emits classes, variables, and safety guards
+  const gradOn = generate({
+    'gradientText.enabled': true,
+    'gradientText.endColor': '#e08aff',
+    'glow.intensity': 'intense',
+  });
+  const gradCfg = JSON.parse(gradOn.js.match(/const cfg = (\{.*?\});/)[1]);
+  assert.ok(gradCfg.classes.includes('fx-gradient-text-editor'));
+  assert.ok(gradCfg.classes.includes('fx-gradient-text-workbench'));
+  assert.ok(gradCfg.classes.includes('fx-gradient-text-terminal'));
+  assert.ok(gradCfg.classes.includes('fx-gradient-text-glow'));
+  assert.match(gradOn.css, /--fx-gradient-end: #e08aff;/);
+  assert.match(gradOn.css, /--fx-gradient-glow-radius: 3\.5px;/);
+  assert.match(gradOn.css, /--fx-gradient-glow-alpha: 70%;/);
+  assert.ok(gradOn.css.includes('.settings-editor .setting-item-markdown code'));
+  assert.ok(gradOn.css.includes('.monaco-workbench.vs:not(.hc-black):not(.hc-light)'));
+  assert.ok(gradOn.css.includes('@media (forced-colors: none)'));
+
+  // Gradient text individual toggles & injection sanitization
+  const gradEditorFlat = generate({
+    'gradientText.enabled': true,
+    'gradientText.workbench': false,
+    'gradientText.terminal': false,
+    'gradientText.glow': false,
+    'gradientText.endColor': 'red;}</style><script>alert(1)</script>',
+  });
+  const gradFlatCfg = JSON.parse(gradEditorFlat.js.match(/const cfg = (\{.*?\});/)[1]);
+  assert.ok(gradFlatCfg.classes.includes('fx-gradient-text-editor'));
+  assert.ok(!gradFlatCfg.classes.includes('fx-gradient-text-workbench'));
+  assert.ok(!gradFlatCfg.classes.includes('fx-gradient-text-terminal'));
+  assert.ok(!gradFlatCfg.classes.includes('fx-gradient-text-glow'));
+  assert.ok(!gradEditorFlat.css.includes('--fx-gradient-end:'));
+
+  // Disabling all three targets omits gradientText.css and glow class cleanly
+  const gradNoTargets = generate({
+    'gradientText.enabled': true,
+    'gradientText.editor': false,
+    'gradientText.workbench': false,
+    'gradientText.terminal': false,
+  });
+  const gradNoTargetsCfg = JSON.parse(gradNoTargets.js.match(/const cfg = (\{.*?\});/)[1]);
+  assert.ok(!gradNoTargets.css.includes('--fx-gradient-highlight'));
+  assert.ok(!gradNoTargetsCfg.classes.includes('fx-gradient-text-glow'));
+
+  // Pane border modes (focus, ambient, always), tabGlow, and tabLinePosition emit distinct body classes
+  const paneAmbient = generate({ 'uiPolish.paneBorder': 'ambient', 'uiPolish.tabLinePosition': 'bottom' });
+  const paneAlways = generate({ 'uiPolish.paneBorder': 'always', 'uiPolish.tabGlow': false, 'uiPolish.tabLinePosition': 'none' });
+  assert.ok(full.js.includes('"fx-tab-glow"'));
+  assert.ok(full.js.includes('"fx-tab-line-top"'));
+  assert.ok(full.css.includes('.fx-ui-polish.fx-tab-line-bottom .monaco-workbench .part.editor .tabs-container .tab::after'));
+  assert.ok(paneAmbient.js.includes('"fx-pane-border-ambient"'));
+  assert.ok(paneAmbient.js.includes('"fx-tab-line-bottom"'));
+  assert.ok(!paneAmbient.js.includes('"fx-pane-border-focus"'));
+  assert.ok(paneAlways.js.includes('"fx-pane-border-always"'));
+  assert.ok(paneAlways.js.includes('"fx-tab-line-none"'));
+  assert.ok(!paneAlways.js.includes('"fx-pane-border-focus"'));
+  assert.ok(!paneAlways.js.includes('"fx-tab-glow"'));
+});
+
+test('gradientText.css never applies background-clip: text to display: flex workbench labels', () => {
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'src/animations/gradientText.css'), 'utf8');
+  const blocks = css.split('}');
+  for (const block of blocks) {
+    if (!/background-clip:\s*text/i.test(block)) continue;
+    const selector = block.split('{')[0] || '';
+    assert.ok(!selector.includes('.action-label'), `flex .action-label must not use background-clip: text: ${selector}`);
+    assert.ok(!selector.includes('.statusbar-item-label'), `flex .statusbar-item-label must not use background-clip: text: ${selector}`);
+    assert.ok(!selector.includes('.search-label'), `flex .search-label must not use background-clip: text: ${selector}`);
+  }
+});
+
+test('extract-release-notes validates tags against package.json and extracts CHANGELOG sections', () => {
+  const { extractReleaseNotes, resolveReleaseVersion } = require(path.join(
+    ROOT_DIR,
+    'scripts/extract-release-notes.cjs'
+  ));
+
+  const pkgPath = path.join(ROOT_DIR, 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  const changelog = fs.readFileSync(path.join(ROOT_DIR, 'CHANGELOG.md'), 'utf8');
+
+  assert.equal(resolveReleaseVersion(pkgPath, '', `v${pkg.version}`), pkg.version);
+  assert.equal(resolveReleaseVersion(pkgPath, '', `refs/tags/v${pkg.version}`), pkg.version);
+  assert.throws(() => resolveReleaseVersion(pkgPath, '', 'v0.0.1'), /does not match/);
+
+  const notes = extractReleaseNotes(changelog, pkg.version);
+  assert.ok(notes.trim().length > 20, 'current package.json version must have non-empty CHANGELOG notes');
+  assert.ok(!notes.includes('## 1.9.0'), 'extracted notes must stop before the next heading');
+
+  assert.throws(() => extractReleaseNotes(changelog, '99.99.99'), /does not contain/);
+  assert.throws(() => extractReleaseNotes('## 2.0.0 - 2026-12-13\n\n## 1.0.0\n- x\n', '2.0.0'), /empty/);
+});
+
+test('release.yml uses SHA-pinned actions, least-privilege permissions, and Open VSX Trusted Publishing', () => {
+  const workflow = fs.readFileSync(path.join(ROOT_DIR, '.github/workflows/release.yml'), 'utf8');
+  const usesLines = workflow.match(/^\s*uses:\s*.+$/gm) || [];
+  assert.ok(usesLines.length >= 4, 'expected pinned GitHub Actions in release.yml');
+  for (const line of usesLines) {
+    assert.match(line, /@[0-9a-f]{40}\b/, `action must be pinned to a full 40-char commit SHA: ${line}`);
+  }
+  assert.match(workflow, /--trusted-publishing/);
+  assert.match(workflow, /--skip-duplicate/);
+  assert.match(workflow, /id-token:\s*write/);
+  assert.match(workflow, /environment:\s*release/);
 });
 
 test('ratingNudge ignores inactive sessions, respects 3-day/3-session thresholds, Remind Me Later reset, and permanent dismissal', async () => {

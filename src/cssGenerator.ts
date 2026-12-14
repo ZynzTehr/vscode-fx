@@ -89,6 +89,11 @@ export function generateCSS(context: vscode.ExtensionContext): GeneratedEffects 
   css += `  --fx-glow-outer-spread: ${glowValues.outerSpread};\n`;
   css += `  --fx-glow-outer: ${glowValues.outer};\n`;
   css += `  --fx-glow-border: ${glowValues.border};\n`;
+  css += `  --fx-gradient-glow-radius: ${glowValues.gradientRadius};\n`;
+  css += `  --fx-gradient-glow-alpha: ${glowValues.gradientAlpha};\n`;
+  if (settings.gradientText.endColor) {
+    css += `  --fx-gradient-end: ${settings.gradientText.endColor};\n`;
+  }
 
   // Focus dimming amount (0 = no dimming -> opacity 1; 100 = fully dimmed -> opacity 0)
   css += `  --fx-dim-amount: ${1 - settings.focusDimming.amount / 100};\n`;
@@ -197,6 +202,8 @@ function getGlowValues(intensity: GlowIntensity): {
   outerSpread: string;
   outer: string;
   border: string;
+  gradientRadius: string;
+  gradientAlpha: string;
 } {
   switch (intensity) {
     case "subtle":
@@ -206,6 +213,8 @@ function getGlowValues(intensity: GlowIntensity): {
         outerSpread: "6px",
         outer: "color-mix(in srgb, var(--fx-glow-color) 10%, transparent)",
         border: "color-mix(in srgb, var(--fx-glow-color) 30%, transparent)",
+        gradientRadius: "1.5px",
+        gradientAlpha: "36%",
       };
     case "intense":
       return {
@@ -214,6 +223,8 @@ function getGlowValues(intensity: GlowIntensity): {
         outerSpread: "20px",
         outer: "color-mix(in srgb, var(--fx-glow-color) 35%, transparent)",
         border: "color-mix(in srgb, var(--fx-glow-color) 80%, transparent)",
+        gradientRadius: "3.5px",
+        gradientAlpha: "70%",
       };
     default: // normal
       return {
@@ -222,6 +233,8 @@ function getGlowValues(intensity: GlowIntensity): {
         outerSpread: "12px",
         outer: "color-mix(in srgb, var(--fx-glow-color) 20%, transparent)",
         border: "color-mix(in srgb, var(--fx-glow-color) 60%, transparent)",
+        gradientRadius: "2.5px",
+        gradientAlpha: "54%",
       };
   }
 }

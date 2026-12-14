@@ -143,6 +143,9 @@ function createDomEnvironment({
     get clientHeight() {
       return this.rect.height;
     }
+    get clientWidth() {
+      return this.rect.width;
+    }
     get offsetHeight() {
       return parseFloat(this.style.height) || 22;
     }
@@ -410,6 +413,7 @@ function createDomEnvironment({
       documentElement: html,
       querySelector: (selector) => html.querySelector(selector),
       querySelectorAll: (selector) => html.querySelectorAll(selector),
+      getElementById: (id) => html.querySelectorAll('*').find((n) => n.getAttribute('id') === id) || null,
       createElement: (tag) => new Node('', tag),
       addEventListener: (type, cb, options) => addListener(docListeners, type, cb, options),
     },

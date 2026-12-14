@@ -16,7 +16,7 @@
     position: relative !important;
     isolation: isolate;
 }
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab::after {
+.fx-ui-polish:not(.fx-tab-line-none) .monaco-workbench .part.editor .tabs-container .tab::after {
     content: "";
     position: absolute;
     top: 3px;
@@ -30,11 +30,15 @@
     pointer-events: none;
     z-index: 20;
 }
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab:is(:hover, .active)::after {
+.fx-ui-polish.fx-tab-line-bottom .monaco-workbench .part.editor .tabs-container .tab::after {
+    top: auto;
+    bottom: 1px;
+}
+.fx-ui-polish:not(.fx-tab-line-none) .monaco-workbench .part.editor .tabs-container .tab:is(:hover, .active)::after {
     transform: scaleX(1);
 }
 /* Borderless inset glow on a separate layer so Monaco cannot replace it. */
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab::before {
+.fx-ui-polish.fx-tab-glow .monaco-workbench .part.editor .tabs-container .tab::before {
     content: "";
     position: absolute;
     top: 0;
@@ -49,10 +53,10 @@
     box-shadow: inset 0 8px 16px -12px var(--fx-accent),
         inset 0 -14px 18px -16px var(--fx-accent);
 }
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab:hover::before {
+.fx-ui-polish.fx-tab-glow .monaco-workbench .part.editor .tabs-container .tab:hover::before {
     opacity: 1;
 }
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab.active::before {
+.fx-ui-polish.fx-tab-glow .monaco-workbench .part.editor .tabs-container .tab.active::before {
     opacity: 1;
 }
 /* Flex items stay above the glow without changing Monaco's positioning. */
@@ -305,15 +309,57 @@
     box-shadow: 0 8px 28px var(--vscode-widget-shadow, #0005), 0 0 0 1px var(--fx-glow) !important;
 }
 
-/* Panel focus — classic flat panels get an inset top line; modern rounded
-   floating panels glow cleanly around the card border instead of leaking
-   underneath .composite.title at the top corners. */
-.fx-ui-polish .monaco-workbench:not(.floating-panels) .part.panel:focus-within {
-    box-shadow: inset 0 1px var(--fx-accent);
+/* Panel & editor focus — classic flat layouts render a crisp 4-sided overlay
+   border/glow via ::after so opaque child headers/canvases never cover inset
+   shadows; modern floating cards glow cleanly around the card border.
+   Modes: focus (focused pane only), ambient (steady glow + brighter focus),
+   always (full brightness on both editor and terminal panes at all times). */
+.fx-ui-polish .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) :is(.part.panel, .part.editor .editor-group-container) {
+    position: relative;
 }
-.fx-ui-polish .monaco-workbench.floating-panels .part.panel:focus-within {
-    border-color: color-mix(in srgb, var(--fx-accent) 55%, transparent) !important;
-    box-shadow: 0 0 12px color-mix(in srgb, var(--fx-accent) 20%, transparent);
+.fx-ui-polish .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) :is(.part.panel, .part.editor .editor-group-container)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    box-sizing: border-box;
+    border: 1px solid var(--fx-pane-rim-border, transparent);
+    box-shadow: var(--fx-pane-rim-shadow, inset 0 0 0 transparent);
+    transition: border-color var(--fx-speed, 140ms) ease,
+                box-shadow var(--fx-speed, 140ms) ease;
+}
+.fx-ui-polish.fx-pane-border-focus .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) :is(.part.panel, .part.editor .editor-group-container):focus-within {
+    --fx-pane-rim-border: color-mix(in srgb, var(--fx-accent) 65%, transparent);
+    --fx-pane-rim-shadow: inset 0 0 14px color-mix(in srgb, var(--fx-accent) 24%, transparent);
+}
+.fx-ui-polish.fx-pane-border-ambient .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) :is(.part.panel, .part.editor .editor-group-container) {
+    --fx-pane-rim-border: color-mix(in srgb, var(--fx-accent) 42%, transparent);
+    --fx-pane-rim-shadow: inset 0 0 10px color-mix(in srgb, var(--fx-accent) 14%, transparent);
+}
+.fx-ui-polish.fx-pane-border-ambient .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) :is(.part.panel, .part.editor .editor-group-container):focus-within {
+    --fx-pane-rim-border: color-mix(in srgb, var(--fx-accent) 76%, transparent);
+    --fx-pane-rim-shadow: inset 0 0 16px color-mix(in srgb, var(--fx-accent) 28%, transparent);
+}
+.fx-ui-polish.fx-pane-border-always .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) :is(.part.panel, .part.editor .editor-group-container) {
+    --fx-pane-rim-border: color-mix(in srgb, var(--fx-accent) 70%, transparent);
+    --fx-pane-rim-shadow: inset 0 0 14px color-mix(in srgb, var(--fx-accent) 26%, transparent);
+}
+.fx-ui-polish.fx-pane-border-focus .monaco-workbench.floating-panels :is(.part.panel, .part.editor:not(.modal-editor-part)):focus-within {
+    border-color: color-mix(in srgb, var(--fx-accent) 60%, transparent) !important;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--fx-accent) 22%, transparent);
+}
+.fx-ui-polish.fx-pane-border-ambient .monaco-workbench.floating-panels :is(.part.panel, .part.editor:not(.modal-editor-part)) {
+    border-color: color-mix(in srgb, var(--fx-accent) 42%, transparent) !important;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--fx-accent) 14%, transparent);
+}
+.fx-ui-polish.fx-pane-border-ambient .monaco-workbench.floating-panels :is(.part.panel, .part.editor:not(.modal-editor-part)):focus-within {
+    border-color: color-mix(in srgb, var(--fx-accent) 76%, transparent) !important;
+    box-shadow: 0 0 16px color-mix(in srgb, var(--fx-accent) 28%, transparent);
+}
+.fx-ui-polish.fx-pane-border-always .monaco-workbench.floating-panels :is(.part.panel, .part.editor:not(.modal-editor-part)) {
+    border-color: color-mix(in srgb, var(--fx-accent) 68%, transparent) !important;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--fx-accent) 24%, transparent);
 }
 
 /* Status bar hover */
@@ -321,8 +367,11 @@
 
 /* Scrollbar */
 .fx-ui-polish .monaco-workbench .monaco-scrollable-element > .scrollbar > .slider {
-    transition: background-color 180ms ease !important;
+    transition: background-color 180ms ease, box-shadow 180ms ease !important;
     border-radius: 5px;
+}
+.fx-ui-polish .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-scrollable-element > .scrollbar > .slider:is(:hover, .active) {
+    box-shadow: 0 0 8px var(--fx-glow);
 }
 
 /* Sash divider glow */

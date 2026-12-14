@@ -2,7 +2,7 @@
   "name": "vscode-fx",
   "displayName": "VS Code FX",
   "description": "Premium animations, neon glows, ripple effects, and smooth motion for VS Code: theme-aware and fully customizable",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/ZynzTehr/vscode-fx.git"
@@ -182,6 +182,48 @@
           "order": 21,
           "scope": "application"
         },
+        "vscodeFX.gradientText.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Theme-aware OKLCH gradient text and optional neon glow across editor syntax tokens, workbench UI, Settings, and DOM terminal text (preserves every element's native theme color; disabled in High Contrast mode)",
+          "order": 22,
+          "scope": "application"
+        },
+        "vscodeFX.gradientText.editor": {
+          "type": "boolean",
+          "default": true,
+          "description": "Apply theme-aware gradient text to editor syntax tokens, sticky-scroll headers, Output panel logs, and the active line number",
+          "order": 23,
+          "scope": "application"
+        },
+        "vscodeFX.gradientText.workbench": {
+          "type": "boolean",
+          "default": true,
+          "description": "Apply theme-aware gradient text to tabs, Explorer/sidebar trees, Git-decorated labels, breadcrumbs, headers, Command Palette, and Settings UI (safe text-shadow glow on flex labels)",
+          "order": 24,
+          "scope": "application"
+        },
+        "vscodeFX.gradientText.terminal": {
+          "type": "boolean",
+          "default": true,
+          "description": "Apply theme-aware gradient text to foreground spans in the integrated terminal when VS Code's DOM renderer is active (terminal.integrated.gpuAcceleration: off)",
+          "order": 25,
+          "scope": "application"
+        },
+        "vscodeFX.gradientText.glow": {
+          "type": "boolean",
+          "default": true,
+          "description": "Pair gradient text with a matching neon halo (scaled by Glow Intensity). Disable for crisp flat gradients without drop-shadow filters",
+          "order": 26,
+          "scope": "application"
+        },
+        "vscodeFX.gradientText.endColor": {
+          "type": "string",
+          "default": "",
+          "description": "Optional secondary gradient tint (hex). Leave empty to blend automatically with the active theme accent or preset",
+          "order": 27,
+          "scope": "application"
+        },
         "vscodeFX.uiPolish.enabled": {
           "type": "boolean",
           "default": true,
@@ -208,6 +250,47 @@
           "default": "",
           "description": "Custom UI accent color (hex). Leave empty to auto-detect from theme",
           "order": 33,
+          "scope": "application"
+        },
+        "vscodeFX.uiPolish.paneBorder": {
+          "type": "string",
+          "enum": [
+            "focus",
+            "ambient",
+            "always"
+          ],
+          "enumDescriptions": [
+            "Glowing border appears only on the focused editor or terminal pane (default)",
+            "Always-on glowing borders on editor and terminal panes, brightening on the focused pane",
+            "Full-brightness glowing borders on editor and terminal panes at all times"
+          ],
+          "default": "focus",
+          "description": "Glowing border behavior for editor and terminal panes",
+          "order": 34,
+          "scope": "application"
+        },
+        "vscodeFX.uiPolish.tabGlow": {
+          "type": "boolean",
+          "default": true,
+          "description": "Inset glow box-shadow inside active and hovered editor tabs (disable to keep only the accent line)",
+          "order": 35,
+          "scope": "application"
+        },
+        "vscodeFX.uiPolish.tabLinePosition": {
+          "type": "string",
+          "enum": [
+            "top",
+            "bottom",
+            "none"
+          ],
+          "enumDescriptions": [
+            "Animated center-out accent line along the top edge of active and hovered tabs (default)",
+            "Animated center-out accent line along the bottom edge of active and hovered tabs",
+            "Hide the tab accent line"
+          ],
+          "default": "top",
+          "description": "Position of the animated accent line on active and hovered editor tabs",
+          "order": 36,
           "scope": "application"
         },
         "vscodeFX.cursor.enabled": {

@@ -78,7 +78,7 @@ demo](demo/RECORDING.md).
 
 | Where you work | What VS Code FX adds |
 | --- | --- |
-| **Editor** | Independent active-line and syntax glow, smooth cursor glide (plus optional Neovide-style smear, trail, or fade), scroll-gated code line animations, sticky-scroll header glides, paste/insert reveals, click ripples, and optional typing particles. |
+| **Editor** | Independent active-line and syntax glow, optional theme-aware OKLCH gradient text, smooth cursor glide (plus optional Neovide-style smear, trail, or fade), scroll-gated code line animations, sticky-scroll header glides, paste/insert reveals, click ripples, and optional typing particles. |
 | **Opening files** | A soft slide and fade in the code area, with optional crossfade or subtle zoom styles and a faint accent sweep. |
 | **Switching file tabs** | A crossfade between the previous file and the next, without stacking slide or zoom motion. |
 | **Tabs and splits** | Hover lift, animated accent lines, slide/fade/scale/3D flip entrances, FLIP tab sliding on open/close, and opening/closing motion for editor groups. |
@@ -142,7 +142,9 @@ include Synthwave, Cyberpunk, Ocean, Minimal, Ember, and Aurora.
 | `vscodeFX.enabled` | `true` | Toggle the effects as a whole. |
 | `vscodeFX.animationSpeed` | `normal` | Choose `slow`, `normal`, or `fast`. |
 | `vscodeFX.glow.intensity` | `normal` | Choose `subtle`, `normal`, or `intense`. |
+| `vscodeFX.gradientText.enabled` | `false` | Optional theme-aware OKLCH gradient text and matching neon glow across editor, workbench, Settings, and DOM terminal text. |
 | `vscodeFX.uiPolish.accentColor` | `""` | Follow the theme or set a custom color. |
+| `vscodeFX.uiPolish.paneBorder` | `focus` | Choose `focus` (focused pane only), `ambient` (steady glow + brighter focus), or `always` (full brightness on editor and terminal panes at all times). |
 | `vscodeFX.editorTransitions.enabled` | `true` | File-opening and tab-switch transitions in the code area. |
 | `vscodeFX.editorTransitions.openStyle` | `slide` | Choose `slide`, `fade`, `zoom`, or `none` for new files. |
 | `vscodeFX.editorTransitions.tabCrossfade` | `true` | Crossfade when switching between already-open file tabs. |
@@ -213,9 +215,12 @@ welcome too.
 ## Development and demo recording
 
 Run `npm test` to check the effect engines and `npm run package` to build the
-extension. The fictional [Motion Lab workspace and recording
-guide](demo/RECORDING.md) are provided for screenshots and videos without
-exposing personal projects.
+extension. Pushing a version tag (`vX.Y.Z` matching `package.json` and
+`CHANGELOG.md`) runs `.github/workflows/release.yml` to verify, package a single
+VSIX, create the GitHub Release, and publish to the Visual Studio Marketplace
+and Open VSX (via OIDC Trusted Publishing or `OVSX_PAT`). The fictional
+[Motion Lab workspace and recording guide](demo/RECORDING.md) are provided for
+screenshots and videos without exposing personal projects.
 
 The screenshots, theme, icon theme, and optional effects used in any demo should
 be identified in its caption. VS Code FX adds effects; it does not include a

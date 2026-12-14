@@ -432,6 +432,58 @@ test('smoothMode pauses layout transitions during sash drag and restores on poin
   assert.equal(env.body.classList.contains('fx-sash-dragging'), false);
 });
 
+test('smoothMode keeps overlay webview editors synced during and after split-view layout transitions without idle rAF', () => {
+  const env = createDomEnvironment({ bodyClasses: 'fx-smooth-mode' });
+  const splitView = env.workbench.appendChild(new env.Node('split-view-view'));
+  const editorPart = splitView.appendChild(new env.Node('part editor'));
+  editorPart.rect = { left: 250, top: 35, width: 798, height: 800 };
+  const editorInstance = editorPart.appendChild(new env.Node('editor-instance'));
+  editorInstance.rect = { left: 150, top: 70, width: 898, height: 760 };
+  const anchor = editorInstance.appendChild(new env.Node('webview-anchor'));
+  anchor.setAttribute('id', 'webview-anchor-1');
+  anchor.rect = { left: 0, top: 0, width: 0, height: 0 };
+
+  // Floating OverlayWebview container appended directly to .monaco-workbench, stuck at Explorer-closed left: 48px
+  const webviewOverlay = env.workbench.appendChild(new env.Node(''));
+  webviewOverlay.style.position = 'absolute';
+  webviewOverlay.style.left = '48px';
+  webviewOverlay.style.top = '70px';
+  webviewOverlay.style.width = '798px';
+  webviewOverlay.style.height = '760px';
+  webviewOverlay.setAttribute('data-parent-flow-to-element-id', 'webview-anchor-1');
+
+  // Hidden OverlayWebview container must be ignored
+  const hiddenAnchor = editorInstance.appendChild(new env.Node('webview-anchor'));
+  hiddenAnchor.setAttribute('id', 'webview-anchor-hidden');
+  const hiddenOverlay = env.workbench.appendChild(new env.Node(''));
+  hiddenOverlay.style.position = 'absolute';
+  hiddenOverlay.style.visibility = 'hidden';
+  hiddenOverlay.style.left = '12px';
+  hiddenOverlay.setAttribute('data-parent-flow-to-element-id', 'webview-anchor-hidden');
+
+  env.runRenderer(['smoothMode']);
+
+  // Transition starts (Explorer opening -> .split-view-view glides left: 48px -> 250px)
+  env.dispatch('transitionrun', splitView, { propertyName: 'left' });
+  env.tick(16);
+  assert.equal(webviewOverlay.style.left, '150px', 'webview glides in lockstep during transition');
+  assert.equal(webviewOverlay.style.width, '898px');
+  assert.equal(hiddenOverlay.style.left, '12px', 'hidden webview overlay stays untouched');
+
+  // Transition completes at final settled rect
+  editorInstance.rect = { left: 250, top: 70, width: 798, height: 760 };
+  env.dispatch('transitionend', splitView, { propertyName: 'left' });
+  env.tick(40);
+  assert.equal(webviewOverlay.style.left, '250px', 'webview settles at exact final editor left');
+  assert.equal(webviewOverlay.style.top, '70px');
+  assert.equal(webviewOverlay.style.width, '798px');
+  assert.equal(webviewOverlay.style.height, '760px');
+  assert.equal(webviewOverlay.style.clipPath, 'polygon(0px 0px, 798px 0px, 798px 760px, 0px 760px)');
+  assert.equal(env.frames.size, 0, 'no idle rAF remains scheduled once transition settles');
+
+  env.dispose();
+});
+
 test('themeAccent catches delayed <style> injection in document.head, promotes transparent focusBorder onto <html> for auxiliary windows, and cleans up on dispose', () => {
   const env = createDomEnvironment({ bodyClasses: 'fx-auto-accent' });
   // Simulate VS Code startup: workbench mounts before contributedColorTheme <style> exists in <head>

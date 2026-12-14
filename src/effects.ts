@@ -2,6 +2,8 @@ import * as vscode from "vscode";
 
 export type AnimationSpeed = "slow" | "normal" | "fast";
 export type GlowIntensity = "subtle" | "normal" | "intense";
+export type PaneBorderMode = "focus" | "ambient" | "always";
+export type TabLinePosition = "top" | "bottom" | "none";
 export type CursorStyle = "smooth" | "smear" | "trail" | "fade";
 export type CursorSmearShape = "match" | "line" | "block";
 export type ScrollingStyle = "slide" | "fade";
@@ -63,6 +65,14 @@ export interface ResolvedSettings {
     intensity: GlowIntensity;
     color: string;
   };
+  gradientText: {
+    enabled: boolean;
+    editor: boolean;
+    workbench: boolean;
+    terminal: boolean;
+    glow: boolean;
+    endColor: string;
+  };
   ripples: {
     enabled: boolean;
     color: string;
@@ -70,8 +80,11 @@ export interface ResolvedSettings {
   uiPolish: {
     enabled: boolean;
     tabLift: boolean;
+    tabGlow: boolean;
+    tabLinePosition: TabLinePosition;
     inputGlow: boolean;
     accentColor: string;
+    paneBorder: PaneBorderMode;
   };
   cursor: {
     enabled: boolean;
@@ -232,6 +245,12 @@ export const CSS_EFFECTS: readonly CssEffectEntry[] = [
   { file: "bracketGlow.css", isEnabled: (s) => s.bracketGlow.enabled },
   { file: "diffGlow.css", isEnabled: (s) => s.diffGlow.enabled },
   { file: "focusTunnel.css", isEnabled: (s) => s.focusTunnel.enabled },
+  {
+    file: "gradientText.css",
+    isEnabled: (s) =>
+      s.gradientText.enabled &&
+      (s.gradientText.editor || s.gradientText.workbench || s.gradientText.terminal),
+  },
   { file: "presets.css", isEnabled: (s) => s.preset !== "none" },
 ];
 
@@ -386,6 +405,14 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
       ),
       color: sanitizeColor(config.get<string>("glow.color")),
     },
+    gradientText: {
+      enabled: config.get<boolean>("gradientText.enabled") ?? false,
+      editor: config.get<boolean>("gradientText.editor") ?? true,
+      workbench: config.get<boolean>("gradientText.workbench") ?? true,
+      terminal: config.get<boolean>("gradientText.terminal") ?? true,
+      glow: config.get<boolean>("gradientText.glow") ?? true,
+      endColor: sanitizeColor(config.get<string>("gradientText.endColor")),
+    },
     ripples: {
       enabled: config.get<boolean>("ripples.enabled") ?? true,
       color: sanitizeColor(config.get<string>("ripples.color")),
@@ -393,8 +420,19 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
     uiPolish: {
       enabled: config.get<boolean>("uiPolish.enabled") ?? true,
       tabLift: config.get<boolean>("uiPolish.tabLift") ?? true,
+      tabGlow: config.get<boolean>("uiPolish.tabGlow") ?? true,
+      tabLinePosition: pickEnum<TabLinePosition>(
+        config.get<string>("uiPolish.tabLinePosition"),
+        ["top", "bottom", "none"],
+        "top"
+      ),
       inputGlow: config.get<boolean>("uiPolish.inputGlow") ?? true,
       accentColor: sanitizeColor(config.get<string>("uiPolish.accentColor")),
+      paneBorder: pickEnum<PaneBorderMode>(
+        config.get<string>("uiPolish.paneBorder"),
+        ["focus", "ambient", "always"],
+        "focus"
+      ),
     },
     cursor: {
       enabled: config.get<boolean>("cursor.enabled") ?? true,
@@ -591,10 +629,26 @@ export function getBodyClassesFromSettings(settings: ResolvedSettings): string[]
   if (settings.glow.enabled && settings.glow.syntaxTokens) {
     classes.push("fx-syntax-glow");
   }
+  if (settings.gradientText.enabled) {
+    if (settings.gradientText.editor) classes.push("fx-gradient-text-editor");
+    if (settings.gradientText.workbench) classes.push("fx-gradient-text-workbench");
+    if (settings.gradientText.terminal) classes.push("fx-gradient-text-terminal");
+    if (
+      settings.gradientText.glow &&
+      (settings.gradientText.editor ||
+        settings.gradientText.workbench ||
+        settings.gradientText.terminal)
+    ) {
+      classes.push("fx-gradient-text-glow");
+    }
+  }
   if (settings.uiPolish.enabled) {
     classes.push("fx-ui-polish");
+    classes.push(`fx-pane-border-${settings.uiPolish.paneBorder}`);
+    classes.push(`fx-tab-line-${settings.uiPolish.tabLinePosition}`);
     if (settings.uiPolish.inputGlow) classes.push("fx-input-glow");
     if (settings.uiPolish.tabLift) classes.push("fx-tab-lift");
+    if (settings.uiPolish.tabGlow) classes.push("fx-tab-glow");
   }
   if (settings.explorer.enabled) classes.push("fx-explorer-motion");
   if (settings.workspaceMotion.enabled) classes.push("fx-workspace-motion");

@@ -1,0 +1,264 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Verify, test, and package VSIX without publishing"
+        type: boolean
+        default: true
+      publish_marketplace:
+        description: "Publish to VS Code Marketplace (requires VSCE_PAT secret)"
+        type: boolean
+        default: true
+      publish_open_vsx:
+        description: "Publish to Open VSX (Trusted Publishing OIDC or OVSX_PAT secret)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-verify:
+    name: Build, Verify & Package VSIX
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      vsix_name: ${{ steps.meta.outputs.vsix_name }}
+      should_publish: ${{ steps.meta.outputs.should_publish }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+
+      - name: Resolve version and validate release notes
+        id: meta
+        env:
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}"
+          vsix_name="vscode-fx-${version}.vsix"
+
+          mkdir -p "${RUNNER_TEMP}/release"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            node scripts/extract-release-notes.cjs --tag "${GITHUB_REF_NAME}" --out "${RUNNER_TEMP}/release/release-notes.md"
+            should_publish="true"
+          else
+            node scripts/extract-release-notes.cjs --out "${RUNNER_TEMP}/release/release-notes.md"
+            if [[ "${INPUT_DRY_RUN}" == "false" ]]; then
+              should_publish="true"
+            else
+              should_publish="false"
+            fi
+          fi
+
+          {
+            echo "version=${version}"
+            echo "tag=${tag}"
+            echo "vsix_name=${vsix_name}"
+            echo "should_publish=${should_publish}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Typecheck and syntax check
+        run: |
+          set -euo pipefail
+          npm run typecheck
+          ./node_modules/.bin/tsc -p demo/motion-lab/tsconfig.json
+          shopt -s nullglob
+          js_files=(scripts/*.cjs)
+          for file in "${js_files[@]}"; do
+            node --check "$file"
+          done
+
+      - name: Run dev and production test suites
+        run: |
+          set -euo pipefail
+          npm test
+          npm run package
+          node --test tests/*.test.cjs
+
+      - name: Audit renderer bundle for unsafe sinks
+        run: |
+          set -euo pipefail
+          node --check dist/renderer.js
+          node -e '
+            const fs = require("node:fs");
+            const src = fs.readFileSync("dist/renderer.js", "utf8");
+            const forbidden = [/\binnerHTML\b/, /\bouterHTML\b/, /\binsertAdjacentHTML\b/, /\bdocument\.write\b/, /\beval\s*\(/, /\bnew\s+Function\b/];
+            for (const re of forbidden) {
+              if (re.test(src)) {
+                console.error("Forbidden sink matched in dist/renderer.js:", re);
+                process.exit(1);
+              }
+            }
+          '
+
+      - name: Package VSIX
+        env:
+          VSIX_NAME: ${{ steps.meta.outputs.vsix_name }}
+        run: |
+          set -euo pipefail
+          vsix_path="${RUNNER_TEMP}/release/${VSIX_NAME}"
+          ./node_modules/.bin/vsce package --out "$vsix_path"
+          [[ -s "$vsix_path" ]]
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-bundle
+          path: |
+            ${{ runner.temp }}/release/${{ steps.meta.outputs.vsix_name }}
+            ${{ runner.temp }}/release/release-notes.md
+          retention-days: 7
+
+  github-release:
+    name: Create GitHub Release
+    needs: build-and-verify
+    if: needs.build-and-verify.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build-and-verify.outputs.tag }}
+          VSIX_NAME: ${{ needs.build-and-verify.outputs.vsix_name }}
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}/release"
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" \
+              --title "VS Code FX ${TAG}" \
+              --notes-file release-notes.md
+            gh release upload "${TAG}" "${VSIX_NAME}" --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${TAG}" "${VSIX_NAME}" --repo "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
+              --title "VS Code FX ${TAG}" \
+              --notes-file release-notes.md
+          fi
+
+  publish-marketplace:
+    name: Publish to VS Code Marketplace
+    needs: [build-and-verify, github-release]
+    if: >-
+      needs.build-and-verify.outputs.should_publish == 'true' &&
+      (github.event_name != 'workflow_dispatch' || inputs.publish_marketplace)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release
+
+      - name: Publish VSIX to VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          VSIX_NAME: ${{ needs.build-and-verify.outputs.vsix_name }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${VSCE_PAT}" ]]; then
+            echo "::warning::VSCE_PAT secret is not configured in the 'release' environment — skipping VS Code Marketplace publish."
+            exit 0
+          fi
+          npx --yes @vscode/vsce@4.0.0 publish \
+            --packagePath "${RUNNER_TEMP}/release/${VSIX_NAME}" \
+            --skip-duplicate
+
+  publish-open-vsx:
+    name: Publish to Open VSX
+    needs: [build-and-verify, github-release]
+    if: >-
+      needs.build-and-verify.outputs.should_publish == 'true' &&
+      (github.event_name != 'workflow_dispatch' || inputs.publish_open_vsx)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release
+
+      - name: Publish VSIX to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          VSIX_NAME: ${{ needs.build-and-verify.outputs.vsix_name }}
+        run: |
+          set -euo pipefail
+          vsix_path="${RUNNER_TEMP}/release/${VSIX_NAME}"
+          if [[ -n "${OVSX_PAT}" ]]; then
+            npx --yes ovsx@1.5.0 publish --packagePath "${vsix_path}" --skip-duplicate
+          else
+            env -u OVSX_PAT npx --yes ovsx@1.5.0 publish \
+              --trusted-publishing \
+              --packagePath "${vsix_path}" \
+              --skip-duplicate
+          fi

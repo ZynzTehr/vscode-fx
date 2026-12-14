@@ -3,14 +3,32 @@
 
 /* Terminal panel focus glow — one unified border/glow on the panel card
    itself (no competing inner boxes on .terminal-wrapper or .xterm that stop
-   short of the terminal tabs sidebar or double up inside rounded cards). */
-.fx-terminal-panel-glow .monaco-workbench.floating-panels .part.panel:has(.terminal-wrapper):focus-within {
+   short of the terminal tabs sidebar or double up inside rounded cards).
+   Classic non-floating panels render the rim on ::after (z-index: 20) via
+   shared --fx-pane-rim-* custom properties so ambient/always paneBorder modes
+   are never cleared back to transparent. */
+.fx-terminal-panel-glow:not(.fx-pane-border-ambient) .monaco-workbench.floating-panels .part.panel:has(.terminal-wrapper):focus-within {
     border-color: color-mix(in srgb, var(--fx-accent) 65%, transparent) !important;
     box-shadow: 0 0 14px color-mix(in srgb, var(--fx-accent) 22%, transparent) !important;
 }
-.fx-terminal-panel-glow .monaco-workbench:not(.floating-panels) .part.panel:has(.terminal-wrapper):focus-within {
-    box-shadow: inset 0 1px 0 var(--fx-accent),
-                inset 0 8px 14px -10px color-mix(in srgb, var(--fx-accent) 35%, transparent) !important;
+.fx-terminal-panel-glow .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) .part.panel:has(.terminal-wrapper) {
+    position: relative;
+}
+.fx-terminal-panel-glow .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) .part.panel:has(.terminal-wrapper)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    box-sizing: border-box;
+    border: 1px solid var(--fx-pane-rim-border, transparent);
+    box-shadow: var(--fx-pane-rim-shadow, inset 0 0 0 transparent);
+    transition: border-color var(--fx-speed, 140ms) ease,
+                box-shadow var(--fx-speed, 140ms) ease;
+}
+.fx-terminal-panel-glow:not(.fx-pane-border-ambient) .monaco-workbench:not(.floating-panels):not(.hc-black):not(.hc-light) .part.panel:has(.terminal-wrapper):focus-within {
+    --fx-pane-rim-border: color-mix(in srgb, var(--fx-accent) 70%, transparent);
+    --fx-pane-rim-shadow: inset 0 0 14px color-mix(in srgb, var(--fx-accent) 26%, transparent);
 }
 .fx-terminal .monaco-workbench .part.panel .terminal-wrapper {
     transition: opacity 200ms ease !important;
