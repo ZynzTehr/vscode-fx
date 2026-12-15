@@ -13,6 +13,38 @@
     transition: none !important;
     caret-color: transparent !important;
 }
+/* Ancestor .part > .content shells preserve IDE editor-group styling without shifting or framing the ghost. */
+.fx-motion-ghost > .part,
+.fx-motion-ghost > .part > .content {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    clip-path: none !important;
+    overflow: hidden !important;
+    opacity: 1 !important;
+}
+.fx-motion-ghost > .part::before,
+.fx-motion-ghost > .part::after {
+    content: none !important;
+}
+.fx-motion-ghost .editor-group-container:not(.empty) {
+    opacity: 1 !important;
+}
+.fx-motion-ghost .editor-group-container:not(.empty) > :is(
+    .editor-group-watermark,
+    .editor-group-watermark-wrapper,
+    .antigravity-welcome-container,
+    .editor-group-container-toolbar
+) {
+    display: none !important;
+}
 .fx-motion-ghost.hc-black, .fx-motion-ghost.hc-light { display: none !important; }
 .fx-terminal-signal {
     background-color: transparent !important;

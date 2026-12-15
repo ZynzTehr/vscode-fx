@@ -1,11 +1,19 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createDomEnvironment } = require('./helpers/domFixture.cjs');
 
-function fixture({ reduced = false, terminalEnabled = true, workspaceEnabled = true } = {}) {
+function fixture({
+  reduced = false,
+  terminalEnabled = true,
+  workspaceEnabled = true,
+  smoothMode = false,
+} = {}) {
   const bodyClasses = [
     terminalEnabled ? 'fx-terminal-motion' : '',
     workspaceEnabled ? 'fx-workspace-motion' : '',
+    smoothMode ? 'fx-smooth-mode' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -16,6 +24,7 @@ function fixture({ reduced = false, terminalEnabled = true, workspaceEnabled = t
   const terminalRoot = workbench.appendChild(new Node('terminal-groups-container'));
   const tabs = workbench.appendChild(new Node('tabs-list'));
   const editorRoot = workbench.appendChild(new Node('part editor'));
+  const editorContent = editorRoot.appendChild(new Node('content'));
 
   function terminal(group = null, name = 'shell') {
     group ||= terminalRoot.appendChild(new Node('terminal-group'));
@@ -58,7 +67,8 @@ function fixture({ reduced = false, terminalEnabled = true, workspaceEnabled = t
   }
 
   function editor() {
-    const node = editorRoot.appendChild(new Node('editor-group-container'));
+    const node = editorContent.appendChild(new Node('editor-group-container'));
+    const tab = node.appendChild(new Node('tab active'));
     const crumbs = node.appendChild(new Node('breadcrumbs-control'));
     const first = crumbs.appendChild(new Node('monaco-breadcrumb-item'));
     first.text = 'src';
@@ -70,7 +80,7 @@ function fixture({ reduced = false, terminalEnabled = true, workspaceEnabled = t
     line.style.top = '20px';
     const match = line.appendChild(new Node('currentFindMatch'));
     Object.assign(match.style, { top: '0px', left: '10px', width: '40px', height: '20px' });
-    return { node, crumbs, first, last, monaco, overlays, line, match };
+    return { node, tab, crumbs, first, last, monaco, overlays, line, match };
   }
 
   const initialTerminal = terminal();
@@ -83,6 +93,7 @@ function fixture({ reduced = false, terminalEnabled = true, workspaceEnabled = t
     terminalRoot,
     tabs,
     editorRoot,
+    editorContent,
     initialTerminal,
     initialEditor,
     terminal,
@@ -336,4 +347,140 @@ test('feature toggles, reduced motion, contrast, reinjection and disposal leave 
   assert.ok(f.subscriptions.every((s) => s.disposed));
   f.tick(5000);
   assert.equal(f.ghosts().length, 0);
+});
+
+test('editor split ghosts preserve .part.editor > .content ancestry and strip hidden welcome/watermark overlays', () => {
+  const f = fixture();
+  const first = f.initialEditor;
+  const welcome = first.node.appendChild(new f.Node('antigravity-welcome-container'));
+  welcome.appendChild(new f.Node('jetski-logo'));
+  first.node.appendChild(new f.Node('editor-group-watermark'));
+  first.node.appendChild(new f.Node('editor-group-watermark-wrapper'));
+  first.node.appendChild(new f.Node('editor-group-container-toolbar'));
+
+  // Refresh snapshot via pointerdown on tab before splitting.
+  f.dispatch('pointerdown', first.tab);
+  const second = f.editor();
+  second.node.appendChild(new f.Node('antigravity-welcome-container'));
+  f.notify(f.editorContent, 'childList', [second.node]);
+
+  const openGhost = f.ghosts().find((g) => g.querySelector('.editor-group-container'));
+  assert.ok(openGhost, 'surviving split ghost should mount when Smooth Mode is off');
+  assert.ok(
+    openGhost.querySelector('.part.editor > .content .editor-group-container'),
+    'ghost must preserve .part.editor > .content ancestry so IDE editor-group rules match'
+  );
+  assert.equal(
+    openGhost.querySelector(
+      '.antigravity-welcome-container, .editor-group-watermark, .editor-group-watermark-wrapper, .editor-group-container-toolbar'
+    ),
+    null,
+    'non-empty editor group ghost must not contain hidden welcome or watermark overlays'
+  );
+  f.finish();
+
+  // Close the second split and verify the exiting group ghost is also wrapped and watermark-free.
+  f.dispatch('pointerdown', second.tab);
+  second.node.remove();
+  f.notify(f.editorContent, 'childList', [], [second.node]);
+  const closeGhosts = f.ghosts().filter((g) => g.querySelector('.editor-group-container'));
+  assert.equal(closeGhosts.length, 2);
+  for (const ghost of closeGhosts) {
+    assert.ok(ghost.querySelector('.part.editor > .content .editor-group-container'));
+    assert.equal(ghost.querySelector('.antigravity-welcome-container'), null);
+  }
+  f.finish();
+
+  // CSS defense-in-depth in workbenchMotion.css
+  const css = fs.readFileSync(
+    path.join(__dirname, '../src/animations/workbenchMotion.css'),
+    'utf8'
+  );
+  assert.match(css, /\.fx-motion-ghost\s*>\s*\.part\b/);
+  assert.match(css, /\.antigravity-welcome-container/);
+  assert.match(css, /\.editor-group-watermark/);
+  f.dispose();
+});
+
+test('editor split capture uses fresh live rects and refreshes stale .empty startup snapshots', () => {
+  const f = fixture();
+  const first = f.initialEditor;
+
+  // Simulate an editor group that was initially .empty (e.g., before opening a file).
+  first.node.classList.add('empty');
+  const welcome = first.node.appendChild(new f.Node('antigravity-welcome-container'));
+  f.dispatch('pointerdown', first.tab);
+  assert.ok(first.node.classList.contains('empty'));
+
+  // File opens: .empty is removed without clicking a split control.
+  first.node.classList.remove('empty');
+  f.notify(first.node, 'attributes');
+
+  // Split via Command Palette (no pointerdown capture on split button).
+  const second = f.editor();
+  second.node.rect = { left: 542, top: 35, width: 500, height: 600 };
+  f.notify(f.editorContent, 'childList', [second.node]);
+
+  const openGhost = f.ghosts().find((g) => g.querySelector('.editor-group-container'));
+  assert.ok(openGhost);
+  assert.equal(openGhost.querySelector('.editor-group-container.empty'), null);
+  assert.equal(openGhost.querySelector('.antigravity-welcome-container'), null);
+  f.finish();
+
+  // Resize second split after transition settles, then close via tab click.
+  second.node.rect = { left: 500, top: 35, width: 540, height: 600 };
+  f.dispatch('pointerdown', second.tab);
+  second.node.remove();
+  f.notify(f.editorContent, 'childList', [], [second.node]);
+
+  const removedGhost = f
+    .ghosts()
+    .find((g) => g.querySelector('.editor-group-container') && g.style.left === '500px');
+  assert.ok(removedGhost, 'exit ghost must use fresh live rect captured at pointerdown');
+  assert.equal(removedGhost.style.width, '540px');
+  assert.ok(welcome.isConnected, 'live DOM welcome element must never be mutated');
+  f.dispose();
+});
+
+test('smooth mode skips redundant surviving-split ghosts while still animating entering and closing splits', () => {
+  const f = fixture({ smoothMode: true });
+  const first = f.initialEditor;
+  first.node.appendChild(new f.Node('antigravity-welcome-container'));
+
+  const second = f.editor();
+  second.node.rect = { left: 542, top: 35, width: 500, height: 600 };
+  second.node.appendChild(new f.Node('antigravity-welcome-container'));
+  f.notify(f.editorContent, 'childList', [second.node]);
+
+  assert.ok(
+    f.animations.some((a) => a.node === second.node && a.keyframes[0].opacity === 0),
+    'entering split should still animate'
+  );
+  assert.ok(
+    f.ghosts().some((g) => g.classList.contains('fx-split-divider')),
+    'split divider should still flash'
+  );
+  assert.equal(
+    f.ghosts().filter((g) => g.querySelector('.editor-group-container')).length,
+    0,
+    'Smooth Mode owns the surviving split resize; no lagging ghost should overlap it'
+  );
+  f.finish();
+
+  f.dispatch('pointerdown', second.tab);
+  second.node.remove();
+  f.notify(f.editorContent, 'childList', [], [second.node]);
+
+  const exitGhosts = f.ghosts().filter((g) => g.querySelector('.editor-group-container'));
+  assert.equal(
+    exitGhosts.length,
+    1,
+    'only the removed split should spawn an exit ghost under Smooth Mode'
+  );
+  assert.ok(exitGhosts[0].querySelector('.part.editor > .content .editor-group-container'));
+  assert.equal(exitGhosts[0].querySelector('.antigravity-welcome-container'), null);
+  assert.equal(exitGhosts[0].style.left, '542px');
+  f.finish();
+  assert.equal(f.ghosts().length, 0);
+  f.dispose();
 });

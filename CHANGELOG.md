@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.10.1 - 2026-12-14
+
+- Fix editor split-view crossfade ghosts flashing hidden welcome screens, logos,
+  and watermarks (Antigravity's `.antigravity-welcome-container` and VS Code's
+  `.editor-group-watermark` / `.editor-group-watermark-wrapper`) and losing tab
+  bar layout styles on split open and close:
+  - Preserve the `.part.editor > .content` ancestor chain inside
+    `.fx-motion-ghost` so all native IDE editor-group rules continue matching
+    during split transitions, while resetting wrapper shell geometry and
+    suppressing duplicate pane borders.
+  - Prune hidden direct children (`display: none` and non-empty editor-group
+    watermark/welcome/toolbar overlays) from cloned snapshots without shifting
+    canvas or scroll indices, backed by CSS defense-in-depth in
+    `workbenchMotion.css`.
+  - Skip redundant surviving-split ghosts when Smooth Mode (`fx-smooth-mode`)
+    already transitions `.split-view-view` width and position, refresh stale
+    `.empty` startup snapshots when a group opens a file, and measure fresh live
+    rects on split/close capture.
+
 ## 1.10.0 - 2026-12-14
 
 - Add built-in theme-aware gradient text and matching neon halos

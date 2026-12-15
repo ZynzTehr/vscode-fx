@@ -34,6 +34,7 @@ const WORKBENCH_CAPTURE_CONTROLS = [
   ".part.panel .action-label",
   ".part.editor .editor-actions .action-label",
   ".part.editor .tabs-and-actions-container .action-label",
+  ".part.editor .editor-group-container-toolbar .action-label",
 ].join(", ");
 
 /**
@@ -140,8 +141,23 @@ export function mountWorkbenchMotion(runtime: WorkbenchRuntime): FxDisposable {
       color: saved.color,
       font: saved.font,
     });
+    let host: HTMLElement = ghost;
+    if (saved.partContext) {
+      const partShell = document.createElement("div");
+      partShell.className = saved.partContext.partClass;
+      partShell.style.cssText = saved.partContext.partStyle;
+      ghost.appendChild(partShell);
+      host = partShell;
+      if (saved.partContext.contentClass) {
+        const contentShell = document.createElement("div");
+        contentShell.className = saved.partContext.contentClass;
+        contentShell.style.cssText = saved.partContext.contentStyle || "";
+        partShell.appendChild(contentShell);
+        host = contentShell;
+      }
+    }
     saved.clone.style.cssText += `;position:absolute!important;left:0!important;top:0!important;width:${saved.rect.width}px!important;height:${saved.rect.height}px!important;margin:0!important;`;
-    ghost.appendChild(saved.clone);
+    host.appendChild(saved.clone);
     document.body.appendChild(ghost);
     ghosts.add(ghost);
     restoreScrolls(saved.scrolls);
@@ -433,6 +449,7 @@ export function mountWorkbenchMotion(runtime: WorkbenchRuntime): FxDisposable {
     const structural =
       initialized && (nodes.length !== editors.size || nodes.some((node) => !editors.has(node)));
     const active = isFeatureEnabled("workspace");
+    const smoothMode = runtime.hasBodyClass("fx-smooth-mode");
 
     if (structural && active) {
       clearPaint();
@@ -441,7 +458,12 @@ export function mountWorkbenchMotion(runtime: WorkbenchRuntime): FxDisposable {
           animateExit(state.saved);
           forget(node);
           if (nodes[0]) animateDivider(nodes[0], true, state.rect, editors.get(nodes[0])?.rect);
-        } else if (state.saved && runtime.getRect(node)) {
+        } else if (
+          !smoothMode &&
+          state.saved &&
+          state.saved.clone.classList.contains("empty") === node.classList.contains("empty") &&
+          runtime.getRect(node)
+        ) {
           animateExit(state.saved, 1, runtime.getRect(node));
         }
       }
@@ -463,8 +485,11 @@ export function mountWorkbenchMotion(runtime: WorkbenchRuntime): FxDisposable {
         editors.set(node, state);
       }
       state.rect = runtime.getRect(node);
-      if (active && (!state.saved || structural)) {
-        state.saved = captureSnapshot(node, state.rect);
+      const emptyChanged =
+        Boolean(state.saved) &&
+        state.saved!.clone.classList.contains("empty") !== node.classList.contains("empty");
+      if (active && (!state.saved || structural || emptyChanged)) {
+        state.saved = captureSnapshot(node, state.rect, { includePartContext: true });
       }
     }
     updateBreadcrumbs();
@@ -571,6 +596,16 @@ export function mountWorkbenchMotion(runtime: WorkbenchRuntime): FxDisposable {
       if (target.closest(".terminal-tabs-entry, .single-terminal-tab")) labelsDirty = true;
       if (target.closest(".breadcrumbs-control")) workspaceDirty = true;
       if (
+        record.type === "attributes" &&
+        record.attributeName === "class" &&
+        target.matches(".editor-group-container")
+      ) {
+        const saved = editors.get(target)?.saved;
+        if (saved && saved.clone.classList.contains("empty") !== target.classList.contains("empty")) {
+          workspaceDirty = true;
+        }
+      }
+      if (
         target.closest(".currentFindMatch") ||
         target.matches(".view-overlays") ||
         (target.parentElement?.matches(".view-overlays") &&
@@ -650,12 +685,20 @@ export function mountWorkbenchMotion(runtime: WorkbenchRuntime): FxDisposable {
 
     if ((isShortcut || terminalTarget) && isFeatureEnabled("terminal")) {
       for (const state of terminals.values()) {
-        if (state.rect) state.saved = captureSnapshot(state.node, state.rect);
+        const rect = runtime.getRect(state.node) || state.rect;
+        if (rect) {
+          state.rect = rect;
+          state.saved = captureSnapshot(state.node, rect);
+        }
       }
     }
     if ((isShortcut || editorTarget) && isFeatureEnabled("workspace")) {
       for (const [node, state] of editors) {
-        if (state.rect) state.saved = captureSnapshot(node, state.rect);
+        const rect = runtime.getRect(node) || state.rect;
+        if (rect) {
+          state.rect = rect;
+          state.saved = captureSnapshot(node, rect, { includePartContext: true });
+        }
       }
     }
   }
