@@ -1,21 +1,26 @@
-# Real showcase captures
+# Motion Lab captures
 
-Place only reviewed screenshots and recordings of the running extension here.
-The shot list, mock workspace, theme disclosure, and privacy checks are in
-[the recording guide](../../demo/RECORDING.md).
+Recorded December 14, 2026 in VS Code desktop 1.150.0 on macOS with the local
+VS Code FX 1.10.2 production build. [Watch the full take](motion-lab.mp4).
 
-Recorded November 3, 2026 in the isolated Motion Lab VS Code window:
-
-| Asset | Contents |
+| Asset | What it shows |
 | --- | --- |
-| [workspace.png](workspace.png) | Real editor and Explorer screenshot. |
-| [terminal.png](terminal.png) | Real terminal screenshot with labelled synthetic output. |
-| [explorer-tabs.gif](explorer-tabs.gif) | Real tab hover/switching and folder interactions. |
-| [terminal-output.gif](terminal-output.gif) | Real terminal panel crop showing synthetic preview output. |
-| [motion-lab.mp4](motion-lab.mp4) | Silent showcase of both recordings at their original speed. |
+| [Workspace](workspace.png) | Gradient syntax, active-line glow, tab accent and Explorer selection. |
+| [Terminal](terminal.png) | The completed Motion Lab preview in the integrated terminal. |
+| [Tabs and Explorer](explorer-tabs.gif) | Tab hover and crossfade, folder expansion and file opening. |
+| [Split editors](splits.gif) | Sidebar motion, a right split, focus changes and the split closing. |
+| [Typing](typing.gif) | A close-up of the cursor trail and optional typing particles. |
+| [Terminal output](terminal-output.gif) | The cursor moving as the preview task prints each line. |
 
-Theme: Night Hacker with custom accents. Icons: Catppuccin Icons and Fluent Icons.
-Files and terminal messages are fictional. No installation or server is running.
-Editing is limited to trimming, cropping, resizing, encoding, and metadata removal;
-no effects or UI were added. Screenshots and sampled video frames were reviewed
-before inclusion. Raw desktop captures are not included in the repository.
+The [gallery overview](../hero.jpg), [cursor close-up](../feature-glow.jpg) and
+[side-by-side editors](../feature-ui.jpg) also come from this VS Code session.
+
+The [capture settings](../../demo/capture-settings.json) pair Night Hacker with
+Catppuccin Icons and Fluent Icons. Gradient text and typing particles are
+optional. The recording uses slow animation speed, ambient pane borders, bottom
+tab accents and custom violet and cyan colors. See the
+[recording guide](../../demo/RECORDING.md) for framing and export details.
+
+The files and preview messages are fictional. The preview task prints text
+without installing packages or starting a server. The effects come from VS Code
+FX at the recorded speed. Only the demo window appears in the exports.

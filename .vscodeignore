@@ -28,6 +28,6 @@ static/hero.jpg
 static/feature-glow.jpg
 static/feature-ui.jpg
 static/header.svg
-static/demos/motion-lab.mp4
+# static/demos/motion-lab.mp4
 static/demos/README.md
 .markdownlint.json

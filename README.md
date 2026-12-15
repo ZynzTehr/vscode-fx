@@ -46,33 +46,45 @@
 <p align="center">
   <img
     src="static/demos/workspace.png"
-    alt="VS Code FX glow and Explorer in the fictional Motion Lab workspace"
+    alt="Motion Lab with gradient syntax and a glowing cyan active line"
     width="1000"
   />
 </p>
 
 ## See it move
 
-**A glow that follows your flow.** Hover and switch tabs, then navigate folders
-with responsive highlights and motion.
+[Watch the 26-second showcase (MP4)](static/demos/motion-lab.mp4) ·
+[View the terminal screenshot](static/demos/terminal.png)
 
-![Real recording of tab hover, tab switching, and Explorer folder interactions
-in Motion Lab](static/demos/explorer-tabs.gif)
+Recorded in VS Code desktop with VS Code FX 1.10.2, the Night Hacker theme,
+Catppuccin Icons and Fluent Icons. The [settings](demo/capture-settings.json)
+enable optional gradient text and typing particles, with ambient pane borders,
+violet tab underlines and slow animation speed.
 
-**Keep the terminal readable.** Small activity cues accompany output while the
-text stays still.
+**Tabs and Explorer.** Watch the accent follow the active tab as the code
+crossfades, then open a component from the Explorer.
 
-![Real terminal recording with synthetic Motion Lab preview messages and
-terminal activity accents](static/demos/terminal-output.gif)
+![Switching to theme.ts and opening GlowButton.tsx from the components
+folder](static/demos/explorer-tabs.gif)
 
-[Watch or download the 15-second showcase](static/demos/motion-lab.mp4) · [View
-the full terminal screenshot](static/demos/terminal.png)
+**Split editors.** Hide the sidebar, put the palette beside the component that
+uses it, then bring the tabs back together.
 
-Captured in VS Code desktop using fictional files and labelled synthetic output;
-no installation or server is running. The look combines VS Code FX with the
-separate Night Hacker theme, custom accent colors, Catppuccin Icons, and Fluent
-Icons. Your theme and effect settings change the result. [Recreate the
-demo](demo/RECORDING.md).
+![Opening a right split, moving focus between the two editors and closing the
+split](static/demos/splits.gif)
+
+**Cursor and typing.** Follow the cursor trail between lines and see the
+optional particles as you type.
+
+![A violet cursor trail and particles around each keystroke while editing a
+TypeScript array](static/demos/typing.gif)
+
+**Terminal output.** The cursor moves down as each line appears. Motion Lab
+prints fictional preview messages without installing anything or starting a
+server.
+
+![The integrated terminal showing a glowing cursor and synthetic Motion Lab
+output](static/demos/terminal-output.gif)
 
 ## Make everyday interactions feel better
 

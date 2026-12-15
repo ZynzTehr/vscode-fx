@@ -1,5 +1,14 @@
 {
   "vscodeFX.autoInstall": false,
+  "vscodeFX.installMethod": "Built-in",
+  "vscodeFX.animationSpeed": "slow",
+  "vscodeFX.gradientText.enabled": true,
+  "vscodeFX.particles.enabled": true,
+  "vscodeFX.uiPolish.paneBorder": "ambient",
+  "vscodeFX.uiPolish.tabLinePosition": "bottom",
+  "vscodeFX.uiPolish.accentColor": "#9c8bff",
+  "vscodeFX.glow.color": "#60dafa",
+  "vscodeFX.ripples.color": "#a78bfa",
   "workbench.colorTheme": "Night Hacker",
   "workbench.iconTheme": "catppuccin-mocha",
   "workbench.productIconTheme": "fluent-icons",
@@ -10,12 +19,37 @@
   "workbench.secondarySideBar.defaultVisibility": "hidden",
   "workbench.layoutControl.enabled": false,
   "chat.disableAIFeatures": true,
-  "workbench.commandCenter": false,
+  "workbench.hover.delay": 8000,
+  "workbench.tree.indent": 16,
+  "workbench.tree.renderIndentGuides": "always",
+  "window.commandCenter": false,
   "window.title": "VS Code FX \u2014 Motion Lab",
-  "window.zoomLevel": 0,
+  "window.zoomLevel": 1,
   "editor.fontFamily": "Menlo, monospace",
-  "editor.fontSize": 18,
-  "editor.lineHeight": 30,
+  "editor.fontSize": 16,
+  "editor.lineHeight": 25,
+  "[typescriptreact]": {
+    "editor.fontSize": 15
+  },
+  "editor.cursorBlinking": "solid",
+  "editor.cursorWidth": 3,
+  "editor.hover.enabled": "off",
+  "editor.lightbulb.enabled": "off",
+  "editor.occurrencesHighlight": "off",
+  "editor.matchBrackets": "never",
+  "editor.folding": false,
+  "editor.colorDecorators": false,
+  "editor.quickSuggestions": {
+    "comments": "off",
+    "strings": "off",
+    "other": "off"
+  },
+  "editor.parameterHints.enabled": false,
+  "editor.scrollbar.vertical": "hidden",
+  "editor.scrollbar.horizontal": "hidden",
+  "editor.overviewRulerBorder": false,
+  "editor.overviewRulerLanes": 0,
+  "editor.hideCursorInOverviewRuler": true,
   "editor.fontLigatures": false,
   "editor.minimap.enabled": false,
   "editor.stickyScroll.enabled": false,
@@ -28,8 +62,11 @@
   "editor.renderLineHighlight": "all",
   "editor.bracketPairColorization.enabled": true,
   "terminal.integrated.fontFamily": "Menlo, monospace",
-  "terminal.integrated.fontSize": 16,
-  "terminal.integrated.lineHeight": 1.35,
+  "terminal.integrated.fontSize": 17,
+  "terminal.integrated.lineHeight": 1.33,
+  "terminal.integrated.gpuAcceleration": "off",
+  "terminal.integrated.stickyScroll.enabled": false,
+  "terminal.integrated.shellIntegration.decorationsEnabled": "never",
   "terminal.integrated.defaultProfile.osx": "Demo zsh",
   "terminal.integrated.profiles.osx": {
     "Demo zsh": {
@@ -44,7 +81,7 @@
     }
   },
   "terminal.integrated.enablePersistentSessions": false,
-  "terminal.integrated.tabs.hideCondition": "never",
+  "terminal.integrated.tabs.hideCondition": "singleTerminal",
   "terminal.integrated.initialHint": false,
   "extensions.ignoreRecommendations": true,
   "update.showReleaseNotes": false,
@@ -73,6 +110,5 @@
       "terminal.selectionBackground": "#302246",
       "terminal.selectionForeground": "#f2efff"
     }
-  },
-  "vscodeFX.installMethod": "Custom CSS and JS"
+  }
 }
