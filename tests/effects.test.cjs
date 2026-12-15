@@ -486,6 +486,10 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   assert.ok(full.js.includes('"themeAccent"'));
   assert.ok(full.js.includes('"terminalTextMotion"'));
   assert.ok(full.js.includes('"editorLineMotion"'));
+  assert.ok(full.js.includes('"bracketGuideMotion"'));
+  assert.ok(full.css.includes('.core-guide.bracket-indent-guide.indent-active'));
+  assert.ok(full.css.includes('oklch(from var(--fx-guide-start)'));
+  assert.ok(!full.css.includes('.bracket-indent-guide.active {'), 'must use Monaco .indent-active class');
   assert.ok(full.js.includes('"fx-editor-line-scroll-scale"'));
   assert.ok(full.js.includes('"fx-editor-sticky-motion"'));
   assert.ok(full.js.includes('"fx-editor-paste-reveal"'));

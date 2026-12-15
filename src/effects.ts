@@ -51,7 +51,8 @@ export type RendererModuleId =
   | "smoothMode"
   | "themeAccent"
   | "terminalTextMotion"
-  | "editorLineMotion";
+  | "editorLineMotion"
+  | "bracketGuideMotion";
 
 export interface ResolvedSettings {
   enabled: boolean;
@@ -307,6 +308,7 @@ export const JS_EFFECTS: readonly JsEffectEntry[] = [
     isEnabled: (s) =>
       s.preset === "none" && !s.uiPolish.accentColor && !s.glow.color,
   },
+  { id: "bracketGuideMotion", isEnabled: (s) => s.bracketGlow.enabled },
 ];
 
 const SAFE_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;

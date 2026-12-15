@@ -17,7 +17,8 @@ export type RendererModuleId =
   | "smoothMode"
   | "themeAccent"
   | "terminalTextMotion"
-  | "editorLineMotion";
+  | "editorLineMotion"
+  | "bracketGuideMotion";
 
 export interface RendererBootstrapConfig {
   classes: string[];

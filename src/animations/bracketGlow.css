@@ -1,5 +1,8 @@
-/* VS Code FX — Bracket Pair Glow
-   Pulsing glow on matching bracket pairs when cursor is on a bracket. */
+/* VS Code FX — Bracket Pair Glow & Complementary Gradient Guides
+   - Pulsing glow on matching bracket pairs when cursor is on a bracket.
+   - Theme-aware OKLCH complementary gradient + matching neon halo across
+     Monaco's active bracket pair guides (.bracket-indent-guide.indent-active),
+     with seamless continuous vertical flow driven by bracketGuideMotion. */
 
 /* Bracket match highlight — glow effect */
 .fx-bracket-glow .monaco-editor .bracket-match {
@@ -15,7 +18,41 @@
     50% { box-shadow: 0 0 12px var(--fx-glow), 0 0 24px color-mix(in srgb, var(--fx-accent) 35%, transparent); }
 }
 
-/* Bracket pair colorization guide lines — subtle glow */
-.fx-bracket-glow .monaco-editor .bracket-indent-guide.active {
-    box-shadow: 0 0 4px var(--fx-glow);
+/* Active bracket pair colorization guide lines — complementary OKLCH gradient + halo */
+@media (forced-colors: none) {
+    .fx-bracket-glow .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-editor .core-guide.bracket-indent-guide.indent-active {
+        --fx-guide-start: var(--guide-color-active, var(--fx-accent));
+        --fx-guide-end: oklch(from var(--fx-guide-start) l c calc(h + 75));
+        filter: drop-shadow(
+            0 0 calc(var(--fx-gradient-glow-radius, 2.5px) + 1.5px)
+            color-mix(in srgb, var(--fx-guide-start) 82%, transparent)
+        );
+    }
+
+    /* Vertical trunk — continuous top-to-bottom gradient aligned via --fx-guide-span-h / --fx-guide-offset-y */
+    .fx-bracket-glow .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-editor .core-guide.bracket-indent-guide.vertical.indent-active {
+        box-shadow: none !important;
+        background-image: linear-gradient(180deg, var(--fx-guide-start), var(--fx-guide-end));
+        background-size: 2px var(--fx-guide-span-h, 100%);
+        background-position: left var(--fx-guide-offset-y, 0px);
+        background-repeat: no-repeat;
+    }
+
+    /* Top horizontal arm — meets the vertical corner seamlessly at --fx-guide-start */
+    .fx-bracket-glow .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-editor .core-guide.bracket-indent-guide.horizontal-top.indent-active {
+        border-top-color: transparent !important;
+        background-image: linear-gradient(90deg, var(--fx-guide-start), var(--fx-guide-end));
+        background-size: 100% 2px;
+        background-position: left top;
+        background-repeat: no-repeat;
+    }
+
+    /* Bottom horizontal arm — meets the vertical bottom corner seamlessly at --fx-guide-end */
+    .fx-bracket-glow .monaco-workbench:not(.hc-black):not(.hc-light) .monaco-editor .core-guide.bracket-indent-guide.horizontal-bottom.indent-active {
+        border-bottom-color: transparent !important;
+        background-image: linear-gradient(90deg, var(--fx-guide-end), var(--fx-guide-start));
+        background-size: 100% 2px;
+        background-position: left bottom;
+        background-repeat: no-repeat;
+    }
 }

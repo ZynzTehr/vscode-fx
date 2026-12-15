@@ -599,3 +599,99 @@ test('editorLineMotion animates only newly scrolled code lines, glides newly pin
   assert.equal(body.querySelectorAll('.fx-editor-line-reveal').length, 0);
   assert.equal(env.frames.size, 0);
 });
+
+test('bracketGuideMotion aligns continuous multi-line gradients, animates block switches without flickering on in-block cursor moves or scrolling, and cleans up on dispose', () => {
+  const env = createDomEnvironment({ bodyClasses: 'fx-bracket-glow' });
+  const { Node, workbench } = env;
+  const part = workbench.appendChild(new Node('part editor'));
+  const editor = part.appendChild(new Node('monaco-editor'));
+  const overlays = editor.appendChild(new Node('view-overlays'));
+
+  function makeBlock({ left, lvl, tops, topArm = true, bottomArm = false }) {
+    for (const child of [...overlays.children]) child.remove();
+    const verticals = [];
+    let topEl = null;
+    let bottomEl = null;
+    for (let i = 0; i < tops.length; i++) {
+      const row = overlays.appendChild(new Node());
+      row.style.top = `${tops[i]}px`;
+      row.style.height = '18px';
+      if (i === 0 && topArm) {
+        topEl = row.appendChild(new Node(`core-guide bracket-indent-guide ${lvl} indent-active horizontal-top`));
+        topEl.style.left = `${left}px`;
+        topEl.style.width = '180px';
+      }
+      const v = row.appendChild(new Node(`core-guide bracket-indent-guide ${lvl} indent-active vertical`));
+      v.style.left = `${left}px`;
+      v.style.width = '8px';
+      verticals.push(v);
+      if (i === tops.length - 1 && bottomArm) {
+        bottomEl = row.appendChild(new Node(`core-guide bracket-indent-guide ${lvl} indent-active horizontal-bottom`));
+        bottomEl.style.left = `${left}px`;
+        bottomEl.style.width = '120px';
+      }
+    }
+    return { verticals, topEl, bottomEl };
+  }
+
+  // 1. Startup aligns vertical gradient slices quietly without animating
+  const initial = makeBlock({ left: 16, lvl: 'lvl-0', tops: [36, 54, 72, 90] });
+  env.runRenderer(['bracketGuideMotion']);
+  assert.equal(env.animations.length, 0, 'startup must not replay existing bracket guides');
+  assert.equal(initial.verticals[0].style.getPropertyValue('--fx-guide-span-h'), '72px');
+  assert.equal(initial.verticals[0].style.getPropertyValue('--fx-guide-offset-y'), '0px');
+  assert.equal(initial.verticals[1].style.getPropertyValue('--fx-guide-offset-y'), '-18px');
+  assert.equal(initial.verticals[3].style.getPropertyValue('--fx-guide-offset-y'), '-54px');
+
+  // 2. Moving cursor up/down inside the same block rebuilds overlay rows without re-animating
+  const rebuilt = makeBlock({ left: 16, lvl: 'lvl-0', tops: [36, 54, 72, 90] });
+  env.notify(overlays, 'childList', '', [...overlays.children]);
+  assert.equal(env.animations.length, 0, 'in-block cursor moves must not flicker or re-animate');
+  assert.equal(rebuilt.verticals[2].style.getPropertyValue('--fx-guide-span-h'), '72px');
+  assert.equal(rebuilt.verticals[2].style.getPropertyValue('--fx-guide-offset-y'), '-36px');
+
+  // 3. Switching into a different block triggers sequential clip-path draw-in synchronously
+  //    (top arm right->left -> sequential linear vertical segments -> bottom arm left->right)
+  const next = makeBlock({ left: 32, lvl: 'lvl-1', tops: [126, 144, 162], topArm: true, bottomArm: true });
+  env.notify(overlays, 'childList', '', [...overlays.children]);
+  assert.equal(env.animations.length, 5, 'top arm + 3 verticals + bottom arm should animate');
+  const topAnim = env.animations.find((a) => a.node === next.topEl);
+  assert.equal(topAnim.keyframes[0].clipPath, 'inset(0 -8px -8px 100%)');
+  assert.equal(topAnim.keyframes[0].opacity, 0);
+  assert.equal(topAnim.keyframes.at(-1).clipPath, 'inset(-8px -8px -8px -8px)');
+  assert.equal(topAnim.options.delay, 0);
+
+  const vertAnims = next.verticals.map((v) => env.animations.find((a) => a.node === v));
+  assert.ok(vertAnims.every((a) => a.keyframes[0].clipPath === 'inset(0 -8px 100% -8px)'));
+  assert.ok(vertAnims.every((a) => a.options.easing === 'linear'));
+  assert.ok(vertAnims[0].options.delay >= topAnim.options.duration - 15, 'vertical trunk picks up right at the corner');
+  assert.equal(
+    Math.round(vertAnims[1].options.delay - vertAnims[0].options.delay),
+    Math.round(vertAnims[0].options.duration),
+    'vertical segments chain back-to-back with one continuous tip'
+  );
+  assert.equal(
+    Math.round(vertAnims[2].options.delay - vertAnims[1].options.delay),
+    Math.round(vertAnims[1].options.duration)
+  );
+  assert.equal(next.verticals[0].style.getPropertyValue('--fx-guide-span-h'), '54px');
+  assert.equal(next.verticals[2].style.getPropertyValue('--fx-guide-offset-y'), '-36px');
+
+  const bottomAnim = env.animations.find((a) => a.node === next.bottomEl);
+  assert.equal(bottomAnim.keyframes[0].clipPath, 'inset(-8px 100% -8px 0)');
+  assert.ok(bottomAnim.options.delay > vertAnims[2].options.delay);
+
+  // 4. Scrolling suppresses draw-in re-animation while keeping gradient alignment updated
+  const countBeforeScroll = env.animations.length;
+  env.dispatch('wheel', overlays, { deltaY: 80 });
+  const scrolled = makeBlock({ left: 48, lvl: 'lvl-2', tops: [200, 218] });
+  env.notify(overlays, 'childList', '', [...overlays.children]);
+  assert.equal(env.animations.length, countBeforeScroll, 'scrolling must suppress draw-in animation');
+  assert.equal(scrolled.verticals[1].style.getPropertyValue('--fx-guide-span-h'), '36px');
+  assert.equal(scrolled.verticals[1].style.getPropertyValue('--fx-guide-offset-y'), '-18px');
+
+  // 5. Disposal cancels active animations and leaves no scheduled frames
+  env.dispose();
+  assert.equal(env.frames.size, 0);
+  assert.equal(env.active().length, 0);
+});

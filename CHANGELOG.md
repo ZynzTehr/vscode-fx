@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.10.3 - 2026-12-14
+
+- Upgrade active bracket-pair guides (`vscodeFX.bracketGlow.enabled`, zero new
+  settings):
+  - Fix Monaco's active guide selector (`.core-guide.bracket-indent-guide.indent-active`)
+    and replace flat 1px lines with a theme-aware OKLCH complementary gradient
+    and matching `drop-shadow` neon halo across top, vertical, and bottom guide
+    segments (disabled in High Contrast and `forced-colors` mode).
+  - Add `bracketGuideMotion` renderer module: aligns vertical gradient slices
+    across multi-line blocks into one continuous top-to-bottom gradient and
+    traces the active guide smoothly along the L-path (`{` → corner → vertical
+    trunk → `}`) on block switches via synchronous microtask `clip-path`
+    reveals with zero frame-0 flash and zero flicker on in-block cursor moves
+    or scrolling.
+- Refresh README showcase, Motion Lab demo captures (`explorer-tabs.gif`,
+  `splits.gif`, `typing.gif`, `terminal-output.gif`, `motion-lab.mp4`,
+  `workspace.png`, `terminal.png`), and recording docs.
+
 ## 1.10.2 - 2026-12-14
 
 - Fix right and bottom editor split closes snapping the canvas inward before

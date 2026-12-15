@@ -1,3 +1,4 @@
+import { mountBracketGuideMotion } from "./modules/bracketGuideMotion";
 import { mountComboCounter } from "./modules/comboCounter";
 import { mountCursorRipple } from "./modules/cursorRipple";
 import { mountCursorSmear } from "./modules/cursorSmear";
@@ -42,6 +43,7 @@ const MODULE_REGISTRY: Record<RendererModuleId, ModuleMount> = {
   themeAccent: mountThemeAccent,
   terminalTextMotion: mountTerminalTextMotion,
   editorLineMotion: mountEditorLineMotion,
+  bracketGuideMotion: mountBracketGuideMotion,
 };
 
 function startRuntime(): void {
