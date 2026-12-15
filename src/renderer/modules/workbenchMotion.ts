@@ -179,33 +179,38 @@ export function mountWorkbenchMotion(runtime: WorkbenchRuntime): FxDisposable {
           height: `${targetRect.height}px`,
           opacity: 0,
         }
-      : {
-          transform: `translateX(${direction * -14}px)`,
-          opacity: 0,
-          clipPath: "inset(0 6% 0 6%)",
-        };
-    animate(
-      ghost,
-      [
-        {
-          transform: "translate(0, 0)",
-          opacity: 1,
-          width: `${r.width}px`,
-          height: `${r.height}px`,
-          clipPath: "inset(0)",
-        },
-        end,
-      ],
-      1,
-      "motion",
-      () => removeGhost(ghost)
-    );
+      : direction === 0
+        ? { opacity: 0 }
+        : {
+            transform: `translateX(${direction * -14}px)`,
+            opacity: 0,
+            clipPath: "inset(0 6% 0 6%)",
+          };
+    const start: Keyframe =
+      !targetRect && direction === 0
+        ? { opacity: 1 }
+        : {
+            transform: "translate(0, 0)",
+            opacity: 1,
+            width: `${r.width}px`,
+            height: `${r.height}px`,
+            clipPath: "inset(0)",
+          };
+    animate(ghost, [start, end], 1, "motion", () => removeGhost(ghost));
   }
 
-  function animateEnter(node: Element, direction = 1): void {
+  function animateEnter(node: Element, direction = 1, vertical = false): void {
     animate(node, [
-      { opacity: 0, transform: `translateX(${direction * 14}px)`, clipPath: "inset(0 5% 0 5%)" },
-      { opacity: 1, transform: "translateX(0)", clipPath: "inset(0)" },
+      {
+        opacity: 0,
+        transform: vertical ? `translateY(${direction * 14}px)` : `translateX(${direction * 14}px)`,
+        clipPath: vertical ? "inset(5% 0 5% 0)" : "inset(0 5% 0 5%)",
+      },
+      {
+        opacity: 1,
+        transform: vertical ? "translateY(0)" : "translateX(0)",
+        clipPath: "inset(0)",
+      },
     ]);
   }
 
@@ -449,17 +454,15 @@ export function mountWorkbenchMotion(runtime: WorkbenchRuntime): FxDisposable {
     const structural =
       initialized && (nodes.length !== editors.size || nodes.some((node) => !editors.has(node)));
     const active = isFeatureEnabled("workspace");
-    const smoothMode = runtime.hasBodyClass("fx-smooth-mode");
 
     if (structural && active) {
       clearPaint();
       for (const [node, state] of editors) {
         if (!nodes.includes(node)) {
-          animateExit(state.saved);
+          animateExit(state.saved, 0);
           forget(node);
           if (nodes[0]) animateDivider(nodes[0], true, state.rect, editors.get(nodes[0])?.rect);
         } else if (
-          !smoothMode &&
           state.saved &&
           state.saved.clone.classList.contains("empty") === node.classList.contains("empty") &&
           runtime.getRect(node)
@@ -469,7 +472,14 @@ export function mountWorkbenchMotion(runtime: WorkbenchRuntime): FxDisposable {
       }
       for (const node of nodes) {
         if (!editors.has(node)) {
-          animateEnter(node);
+          const area = node.closest(".part.editor")
+            ? runtime.getRect(node.closest(".part.editor")!)
+            : null;
+          const r = runtime.getRect(node);
+          const vertical = Boolean(
+            area && r && r.width > area.width * 0.8 && r.height < area.height * 0.9
+          );
+          animateEnter(node, 1, vertical);
           animateDivider(node);
         }
       }

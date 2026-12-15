@@ -25,6 +25,7 @@
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
+    background: transparent !important;
     transform: none !important;
     clip-path: none !important;
     overflow: hidden !important;

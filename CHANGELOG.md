@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.10.2 - 2026-12-14
+
+- Fix right and bottom editor split closes snapping the canvas inward before
+  expanding back out:
+  - Exclude inner `.part.editor *` split views from Smooth Mode layout
+    transitions alongside `.part.panel *` (`smoothMode.css`), so closing a
+    right or bottom split expands the surviving editor synchronously on frame 0
+    without clipping the canvas to half size or offsetting the split divider
+    glow on open (top-level Explorer, Terminal, and Chat sidebar glides remain
+    unchanged).
+  - Fade closed editor splits cleanly in place (`opacity: 1 -> 0` with no
+    sideways `translateX` shift or inward edge clipping), keep `.fx-motion-ghost`
+    `.part` / `.content` wrapper shells transparent, and animate vertical
+    Split Down entrances along Y instead of horizontally.
+
 ## 1.10.1 - 2026-12-14
 
 - Fix editor split-view crossfade ghosts flashing hidden welcome screens, logos,

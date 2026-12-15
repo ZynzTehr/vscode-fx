@@ -442,44 +442,71 @@ test('editor split capture uses fresh live rects and refreshes stale .empty star
   f.dispose();
 });
 
-test('smooth mode skips redundant surviving-split ghosts while still animating entering and closing splits', () => {
+test('editor splits exclude inner .part.editor from smoothMode, fade closed splits in place, and enter vertical splits vertically', () => {
+  const smoothCss = fs.readFileSync(
+    path.join(__dirname, '../src/animations/smoothMode.css'),
+    'utf8'
+  );
+  assert.match(
+    smoothCss,
+    /:not\(\.part\.panel \*,\s*\.part\.editor \*\)/,
+    'smoothMode.css must exclude inner .part.editor splits so closing a right/bottom split never clips the canvas to half size'
+  );
+
+  const motionCss = fs.readFileSync(
+    path.join(__dirname, '../src/animations/workbenchMotion.css'),
+    'utf8'
+  );
+  assert.match(
+    motionCss,
+    /background:\s*transparent\s*!important/,
+    'ghost .part/.content wrapper shells must stay transparent'
+  );
+
+  // Opening a vertical Split Down enters along Y instead of sideways, and closing fades cleanly in place.
   const f = fixture({ smoothMode: true });
-  const first = f.initialEditor;
-  first.node.appendChild(new f.Node('antigravity-welcome-container'));
+  f.editorRoot.rect = { left: 262, top: 35, width: 1100, height: 992 };
+  const top = f.initialEditor;
+  top.node.rect = { left: 262, top: 35, width: 1100, height: 496 };
+  top.node.appendChild(new f.Node('antigravity-welcome-container'));
 
-  const second = f.editor();
-  second.node.rect = { left: 542, top: 35, width: 500, height: 600 };
-  second.node.appendChild(new f.Node('antigravity-welcome-container'));
-  f.notify(f.editorContent, 'childList', [second.node]);
+  const bottom = f.editor();
+  bottom.node.rect = { left: 262, top: 531, width: 1100, height: 496 };
+  bottom.node.appendChild(new f.Node('antigravity-welcome-container'));
+  f.notify(f.editorContent, 'childList', [bottom.node]);
 
-  assert.ok(
-    f.animations.some((a) => a.node === second.node && a.keyframes[0].opacity === 0),
-    'entering split should still animate'
-  );
-  assert.ok(
-    f.ghosts().some((g) => g.classList.contains('fx-split-divider')),
-    'split divider should still flash'
-  );
+  const enterAnim = f.animations.findLast((a) => a.node === bottom.node);
+  assert.ok(enterAnim, 'entering vertical split should animate');
   assert.equal(
-    f.ghosts().filter((g) => g.querySelector('.editor-group-container')).length,
-    0,
-    'Smooth Mode owns the surviving split resize; no lagging ghost should overlap it'
+    enterAnim.keyframes[0].transform,
+    'translateY(14px)',
+    'vertical Split Down should enter vertically rather than sideways'
   );
   f.finish();
 
-  f.dispatch('pointerdown', second.tab);
-  second.node.remove();
-  f.notify(f.editorContent, 'childList', [], [second.node]);
+  f.dispatch('pointerdown', bottom.tab);
+  bottom.node.remove();
+  top.node.rect = { left: 262, top: 35, width: 1100, height: 992 };
+  f.notify(f.editorContent, 'childList', [], [bottom.node]);
 
-  const exitGhosts = f.ghosts().filter((g) => g.querySelector('.editor-group-container'));
+  const removedGhost = f
+    .ghosts()
+    .find((g) => g.querySelector('.editor-group-container') && g.style.top === '531px');
+  assert.ok(removedGhost, 'closed bottom split should spawn a fade-out ghost');
+  assert.ok(removedGhost.querySelector('.part.editor > .content .editor-group-container'));
+  assert.equal(removedGhost.querySelector('.antigravity-welcome-container'), null);
+  const exitAnim = f.animations.findLast((a) => a.node === removedGhost);
+  assert.equal(exitAnim.keyframes.at(-1).opacity, 0);
   assert.equal(
-    exitGhosts.length,
-    1,
-    'only the removed split should spawn an exit ghost under Smooth Mode'
+    exitAnim.keyframes.at(-1).transform,
+    undefined,
+    'closed editor split must fade in place instead of shifting sideways'
   );
-  assert.ok(exitGhosts[0].querySelector('.part.editor > .content .editor-group-container'));
-  assert.equal(exitGhosts[0].querySelector('.antigravity-welcome-container'), null);
-  assert.equal(exitGhosts[0].style.left, '542px');
+  assert.equal(
+    exitAnim.keyframes.at(-1).clipPath,
+    undefined,
+    'closed editor split must not clip its right/left edges inward'
+  );
   f.finish();
   assert.equal(f.ghosts().length, 0);
   f.dispose();
