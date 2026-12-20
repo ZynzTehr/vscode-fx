@@ -685,12 +685,15 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   assert.ok(!gradNoTargets.css.includes('--fx-gradient-highlight'));
   assert.ok(!gradNoTargetsCfg.classes.includes('fx-gradient-text-glow'));
 
-  // Pane border modes (focus, ambient, always), tabGlow, and tabLinePosition emit distinct body classes
+  // Pane border modes (focus, ambient, always), tabGlow, tabShimmer, and tabLinePosition emit distinct body classes
   const paneAmbient = generate({ 'uiPolish.paneBorder': 'ambient', 'uiPolish.tabLinePosition': 'bottom' });
-  const paneAlways = generate({ 'uiPolish.paneBorder': 'always', 'uiPolish.tabGlow': false, 'uiPolish.tabLinePosition': 'none' });
+  const paneAlways = generate({ 'uiPolish.paneBorder': 'always', 'uiPolish.tabGlow': false, 'uiPolish.tabShimmer': false, 'uiPolish.tabLinePosition': 'none' });
   assert.ok(full.js.includes('"fx-tab-glow"'));
+  assert.ok(full.js.includes('"fx-tab-shimmer"'));
   assert.ok(full.js.includes('"fx-tab-line-top"'));
   assert.ok(full.css.includes('.fx-ui-polish.fx-tab-line-bottom .monaco-workbench .part.editor .tabs-container .tab::after'));
+  assert.ok(full.css.includes('@keyframes fx-tab-shimmer'));
+  assert.ok(full.css.includes('.fx-ui-polish.fx-tab-shimmer .monaco-workbench:not(.hc-black):not(.hc-light) .part.editor .tabs-container .tab:hover::before'));
   assert.ok(paneAmbient.js.includes('"fx-pane-border-ambient"'));
   assert.ok(paneAmbient.js.includes('"fx-tab-line-bottom"'));
   assert.ok(!paneAmbient.js.includes('"fx-pane-border-focus"'));
@@ -698,6 +701,7 @@ test('cssGenerator wires all settings, validates colors & customCSS, writes to g
   assert.ok(paneAlways.js.includes('"fx-tab-line-none"'));
   assert.ok(!paneAlways.js.includes('"fx-pane-border-focus"'));
   assert.ok(!paneAlways.js.includes('"fx-tab-glow"'));
+  assert.ok(!paneAlways.js.includes('"fx-tab-shimmer"'));
 });
 
 test('gradientText.css never applies background-clip: text to display: flex workbench labels', () => {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.10.4 - 2026-12-20
+
+- Add angled glass-reflection tab hover shimmer (`vscodeFX.uiPolish.tabShimmer`,
+  default on, pure CSS):
+  - Sweeps a `115deg` theme-aware specular gradient left-to-right across editor
+    tabs on hover (`calc(var(--fx-speed) * 4)`), with light-theme `.vs`
+    adaptation, zero reverse sweep on unhover, and clean composition with
+    `uiPolish.tabGlow` across both classic layouts and VS Code's `.tab-fill`
+    pills.
+  - Disabled automatically under `prefers-reduced-motion`, High Contrast
+    (`.hc-black` / `.hc-light`), and `forced-colors` mode.
+
 ## 1.10.3 - 2026-12-14
 
 - Upgrade active bracket-pair guides (`vscodeFX.bracketGlow.enabled`, zero new

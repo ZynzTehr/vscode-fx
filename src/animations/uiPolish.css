@@ -37,30 +37,67 @@
 .fx-ui-polish:not(.fx-tab-line-none) .monaco-workbench .part.editor .tabs-container .tab:is(:hover, .active)::after {
     transform: scaleX(1);
 }
-/* Borderless inset glow on a separate layer so Monaco cannot replace it. */
-.fx-ui-polish.fx-tab-glow .monaco-workbench .part.editor .tabs-container .tab::before {
+/* Borderless inset glow & diagonal glass shimmer on a shared ::before layer
+   (box-shadow owns the glow; background-image/position owns the hover glint
+   so both compose cleanly without interfering with Monaco's tab layout). */
+.fx-ui-polish:is(.fx-tab-glow, .fx-tab-shimmer) .monaco-workbench .part.editor .tabs-container .tab::before {
     content: "";
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     pointer-events: none;
-    z-index: 0;
+    z-index: 1;
     border-radius: inherit;
     opacity: 0;
     transition: opacity var(--fx-speed, 140ms) ease;
+}
+.fx-ui-polish.fx-tab-glow .monaco-workbench .part.editor .tabs-container .tab::before {
     box-shadow: inset 0 8px 16px -12px var(--fx-accent),
         inset 0 -14px 18px -16px var(--fx-accent);
 }
-.fx-ui-polish.fx-tab-glow .monaco-workbench .part.editor .tabs-container .tab:hover::before {
+.fx-ui-polish.fx-tab-glow .monaco-workbench .part.editor .tabs-container .tab:is(:hover, .active)::before {
     opacity: 1;
 }
-.fx-ui-polish.fx-tab-glow .monaco-workbench .part.editor .tabs-container .tab.active::before {
-    opacity: 1;
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .fx-ui-polish.fx-tab-shimmer .monaco-workbench:not(.hc-black):not(.hc-light) .part.editor .tabs-container .tab::before {
+        background-image: linear-gradient(
+            115deg,
+            transparent 26%,
+            color-mix(in oklch, var(--fx-accent) 18%, transparent) 39%,
+            color-mix(in srgb, #ffffff 34%, color-mix(in oklch, var(--fx-accent) 55%, transparent)) 48%,
+            rgba(255, 255, 255, 0.36) 51%,
+            color-mix(in oklch, var(--fx-accent) 20%, transparent) 56%,
+            rgba(255, 255, 255, 0.14) 60%,
+            transparent 72%
+        );
+        background-size: 240% 100%;
+        background-position: 150% 0;
+        background-repeat: no-repeat;
+    }
+    .fx-ui-polish.fx-tab-shimmer .monaco-workbench.vs:not(.hc-black):not(.hc-light) .part.editor .tabs-container .tab::before {
+        background-image: linear-gradient(
+            115deg,
+            transparent 26%,
+            color-mix(in oklch, var(--fx-accent) 20%, transparent) 40%,
+            rgba(255, 255, 255, 0.58) 50%,
+            color-mix(in oklch, var(--fx-accent) 18%, transparent) 58%,
+            transparent 72%
+        );
+    }
+    .fx-ui-polish.fx-tab-shimmer:not(.fx-tab-glow) .monaco-workbench:not(.hc-black):not(.hc-light) .part.editor .tabs-container .tab::before {
+        opacity: 1;
+        transition: none;
+    }
+    .fx-ui-polish.fx-tab-shimmer .monaco-workbench:not(.hc-black):not(.hc-light) .part.editor .tabs-container .tab:hover::before {
+        opacity: 1;
+        animation: fx-tab-shimmer calc(var(--fx-speed, 140ms) * 4) cubic-bezier(.25, .1, .25, 1) forwards;
+    }
 }
-/* Flex items stay above the glow without changing Monaco's positioning. */
-.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab > .tab-label {
+@keyframes fx-tab-shimmer {
+    from { background-position: 150% 0; }
+    to { background-position: -65% 0; }
+}
+/* Flex items stay above the glow and shimmer without changing Monaco's positioning. */
+.fx-ui-polish .monaco-workbench .part.editor .tabs-container .tab > :is(.tab-label, .tab-actions) {
     z-index: 2;
 }
 /* Clear VS Code's modern tab-fill hover pill, drop-shadow, and close-button

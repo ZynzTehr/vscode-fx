@@ -82,6 +82,7 @@ export interface ResolvedSettings {
     enabled: boolean;
     tabLift: boolean;
     tabGlow: boolean;
+    tabShimmer: boolean;
     tabLinePosition: TabLinePosition;
     inputGlow: boolean;
     accentColor: string;
@@ -423,6 +424,7 @@ export function readSettings(config: vscode.WorkspaceConfiguration): ResolvedSet
       enabled: config.get<boolean>("uiPolish.enabled") ?? true,
       tabLift: config.get<boolean>("uiPolish.tabLift") ?? true,
       tabGlow: config.get<boolean>("uiPolish.tabGlow") ?? true,
+      tabShimmer: config.get<boolean>("uiPolish.tabShimmer") ?? true,
       tabLinePosition: pickEnum<TabLinePosition>(
         config.get<string>("uiPolish.tabLinePosition"),
         ["top", "bottom", "none"],
@@ -651,6 +653,7 @@ export function getBodyClassesFromSettings(settings: ResolvedSettings): string[]
     if (settings.uiPolish.inputGlow) classes.push("fx-input-glow");
     if (settings.uiPolish.tabLift) classes.push("fx-tab-lift");
     if (settings.uiPolish.tabGlow) classes.push("fx-tab-glow");
+    if (settings.uiPolish.tabShimmer) classes.push("fx-tab-shimmer");
   }
   if (settings.explorer.enabled) classes.push("fx-explorer-motion");
   if (settings.workspaceMotion.enabled) classes.push("fx-workspace-motion");
