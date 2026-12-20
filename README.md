@@ -93,7 +93,7 @@ output](static/demos/terminal-output.gif)
 | **Editor** | Independent active-line and syntax glow, optional theme-aware OKLCH gradient text, smooth cursor glide (plus optional Neovide-style smear, trail, or fade), scroll-gated code line animations, sticky-scroll header glides, paste/insert reveals, click ripples, and optional typing particles. |
 | **Opening files** | A soft slide and fade in the code area, with optional crossfade or subtle zoom styles and a faint accent sweep. |
 | **Switching file tabs** | A crossfade between the previous file and the next, without stacking slide or zoom motion. |
-| **Tabs and splits** | Hover lift, animated accent lines, slide/fade/scale/3D flip entrances, FLIP tab sliding on open/close, and opening/closing motion for editor groups. |
+| **Tabs and splits** | Hover lift, angled glass-reflection hover shimmer, animated accent lines, slide/fade/scale/3D flip entrances, FLIP tab sliding on open/close, and opening/closing motion for editor groups. |
 | **Menus & overlays** | Smooth entrances for context menus, IntelliSense autocomplete, hover tooltips, Find/Replace, Peek views, and the command palette. |
 | **Sidebar & Explorer** | Smooth Mode layout transitions (auto-paused during sash drag), view-switch and accordion transitions, list-row scroll (including Output panel logs) and active-item motion, folder expansion/collapse motion, and a keyboard focus beam. |
 | **Terminal** | Session crossfades, split transitions, title fades, focus sweeps, glowing terminal cursor trail, smooth scroll glide, row reveal sweeps, and per-line DOM animations. |
@@ -116,10 +116,16 @@ keep decorative effects optional.
 3. Tune your accent, glow intensity, and motion speed in **Settings → VS Code
    FX**.
 
-**Direct injection by default (helpers optional).** VS Code FX patches the
-desktop workbench HTML directly and re-applies automatically after VS Code
-updates. If VS Code shows an installation-integrity banner after reloading,
-click its gear icon and choose **Don't Show Again**.
+**About the "installation appears to be corrupt" notice.** VS Code FX patches
+VS Code's local `workbench.html` directly to load its CSS and renderer script
+(and re-applies automatically after VS Code updates). Because VS Code checks
+file hashes on startup, you will likely see a toast saying *"Your Code
+installation appears to be corrupt. Please reinstall."* and `[Unsupported]` in
+the window title. **This is expected and your installation is not broken** — it
+simply reflects the local `workbench.html` patch, and VS Code's
+Content-Security-Policy is never weakened. Click the toast's gear icon and
+choose **Don't Show Again** to dismiss it permanently. Running **VS Code FX:
+Disable All Effects** or uninstalling restores `workbench.html` byte-for-byte.
 
 If you prefer a third-party loader, switch **VS Code FX: Install Method** to:
 
@@ -130,8 +136,7 @@ If you prefer a third-party loader, switch **VS Code FX: Install Method** to:
 
 Modifying the workbench requires write permission to VS Code's installation
 directory (on Linux/Windows, VS Code FX shows the exact fix or lets you fall
-back to Custom CSS). Disabling or uninstalling restores `workbench.html`
-cleanly.
+back to Custom CSS).
 
 ## Choose your mood
 
@@ -157,6 +162,7 @@ include Synthwave, Cyberpunk, Ocean, Minimal, Ember, and Aurora.
 | `vscodeFX.gradientText.enabled` | `false` | Optional theme-aware OKLCH gradient text and matching neon glow across editor, workbench, Settings, and DOM terminal text. |
 | `vscodeFX.uiPolish.accentColor` | `""` | Follow the theme or set a custom color. |
 | `vscodeFX.uiPolish.paneBorder` | `focus` | Choose `focus` (focused pane only), `ambient` (steady glow + brighter focus), or `always` (full brightness on editor and terminal panes at all times). |
+| `vscodeFX.uiPolish.tabShimmer` | `true` | Angled glass-reflection shimmer sweeping left-to-right across editor tabs on hover. |
 | `vscodeFX.editorTransitions.enabled` | `true` | File-opening and tab-switch transitions in the code area. |
 | `vscodeFX.editorTransitions.openStyle` | `slide` | Choose `slide`, `fade`, `zoom`, or `none` for new files. |
 | `vscodeFX.editorTransitions.tabCrossfade` | `true` | Crossfade when switching between already-open file tabs. |
@@ -196,6 +202,11 @@ keep their existing behavior.
 
 ## Compatibility and troubleshooting
 
+- **Seeing "Your installation appears to be corrupt" or `[Unsupported]`?**
+  Normal for any extension that injects workbench CSS/JS. VS Code flags edits
+  to `workbench.html` via its startup checksum; nothing is actually corrupted.
+  Click the banner's gear icon → **Don't Show Again**. Disabling or
+  uninstalling VS Code FX restores `workbench.html` cleanly.
 - **No change after installation?** Run **Install / Reload Effects**, check the
   helper's notifications, and reload after a successful update.
 - **Too much glow or motion?** Choose `subtle`, use the individual toggles, or

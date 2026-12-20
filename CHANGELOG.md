@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.5 - 2026-12-20
+
+- Clarify the expected *"Your Code installation appears to be corrupt"* and
+  `[Unsupported]` startup notice in `README.md` (both **Get started** and
+  **Compatibility and troubleshooting**), explaining VS Code's `workbench.html`
+  checksum, CSP preservation, and byte-for-byte restore on disable/uninstall.
+- Document `vscodeFX.uiPolish.tabShimmer` (introduced in `1.10.4`) in the
+  Marketplace README feature and settings tables.
+
 ## 1.10.4 - 2026-12-20
 
 - Add angled glass-reflection tab hover shimmer (`vscodeFX.uiPolish.tabShimmer`,
