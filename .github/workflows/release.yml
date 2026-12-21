@@ -11,7 +11,7 @@ on:
         type: boolean
         default: true
       publish_marketplace:
-        description: "Publish to VS Code Marketplace (requires VSCE_PAT secret)"
+        description: "Publish to VS Code Marketplace (Trusted Publishing OIDC or VSCE_PAT secret)"
         type: boolean
         default: true
       publish_open_vsx:
@@ -189,6 +189,7 @@ jobs:
     environment: release
     permissions:
       contents: read
+      id-token: write
     defaults:
       run:
         shell: bash
@@ -211,13 +212,17 @@ jobs:
           VSIX_NAME: ${{ needs.build-and-verify.outputs.vsix_name }}
         run: |
           set -euo pipefail
-          if [[ -z "${VSCE_PAT}" ]]; then
-            echo "::warning::VSCE_PAT secret is not configured in the 'release' environment — skipping VS Code Marketplace publish."
-            exit 0
+          vsix_path="${RUNNER_TEMP}/release/${VSIX_NAME}"
+          if [[ -n "${VSCE_PAT}" ]]; then
+            npx --yes @vscode/vsce@4.1.1 publish \
+              --packagePath "${vsix_path}" \
+              --skip-duplicate
+          else
+            env -u VSCE_PAT npx --yes @vscode/vsce@4.1.1 publish \
+              --oidc \
+              --packagePath "${vsix_path}" \
+              --skip-duplicate
           fi
-          npx --yes @vscode/vsce@4.0.0 publish \
-            --packagePath "${RUNNER_TEMP}/release/${VSIX_NAME}" \
-            --skip-duplicate
 
   publish-open-vsx:
     name: Publish to Open VSX
